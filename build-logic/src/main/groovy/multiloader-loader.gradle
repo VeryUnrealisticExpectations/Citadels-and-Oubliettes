@@ -2,6 +2,20 @@ plugins {
     id 'multiloader-common'
 }
 
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = uri('https://api.modrinth.com/maven')
+            }
+        }
+        filter {
+            includeModule('maven.modrinth', 'XaDC71GB')
+        }
+    }
+}
+
 configurations {
     commonJava {
         canBeResolved = true
@@ -40,6 +54,4 @@ tasks.named('javadoc', Javadoc).configure {
 tasks.named('sourcesJar', Jar) {
     dependsOn(configurations.commonJava)
     from(configurations.commonJava)
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
 }
