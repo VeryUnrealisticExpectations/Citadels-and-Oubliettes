@@ -36,9 +36,15 @@ configurations {
     }
 }
 
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+    sourceSets.main.resources.srcDirs.each { directory ->
+        commonResources directory
+    }
 }
 
 // Implement mcgradleconventions loader attribute

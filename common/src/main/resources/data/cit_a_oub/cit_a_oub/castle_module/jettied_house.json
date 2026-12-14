@@ -1,0 +1,7 @@
+{
+  "template": "cit_a_oub:jettied_house",
+  "category": "house",
+  "order": 0,
+  "chance": 45,
+  "counts_toward_minimum": true
+}

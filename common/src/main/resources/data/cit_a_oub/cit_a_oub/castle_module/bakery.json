@@ -1,0 +1,12 @@
+{
+  "template": "cit_a_oub:bakery",
+  "category": "business",
+  "courtyard": "outer",
+  "structures": [
+    "cit_a_oub:small_castle",
+    "cit_a_oub:medium_castle"
+  ],
+  "order": 15,
+  "chance": 85,
+  "max_count": 1
+}

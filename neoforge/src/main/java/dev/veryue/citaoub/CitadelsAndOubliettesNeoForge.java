@@ -17,6 +17,7 @@ public class CitadelsAndOubliettesNeoForge {
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
         eventBus.addListener(this::register);
         eventBus.addListener(this::registerModules);
+        eventBus.addListener(CastleChestLoot::gatherData);
     }
 
     private void registerModules(DataPackRegistryEvent.NewRegistry event) {

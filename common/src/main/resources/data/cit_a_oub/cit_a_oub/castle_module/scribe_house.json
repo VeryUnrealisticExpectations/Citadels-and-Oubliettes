@@ -1,0 +1,8 @@
+{
+  "template": "cit_a_oub:scribe_house",
+  "category": "compact",
+  "order": 20,
+  "chance": 75,
+  "counts_toward_minimum": true,
+  "clearance": 2
+}

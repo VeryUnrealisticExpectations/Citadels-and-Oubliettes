@@ -1,0 +1,8 @@
+{
+  "template": "cit_a_oub:wick_cottage",
+  "category": "compact",
+  "order": 0,
+  "chance": 40,
+  "counts_toward_minimum": true,
+  "clearance": 2
+}
