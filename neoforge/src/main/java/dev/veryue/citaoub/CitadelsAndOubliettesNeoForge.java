@@ -1,10 +1,31 @@
 package dev.veryue.citaoub;
 
+import dev.veryue.citaoub.worldgen.CastleTypes;
+import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
+import dev.veryue.citaoub.worldgen.registry.ModuleLibrary;
+import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod("cit_a_oub")
 public class CitadelsAndOubliettesNeoForge {
     public CitadelsAndOubliettesNeoForge(IEventBus eventBus) {
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
+        eventBus.addListener(this::register);
+        eventBus.addListener(this::registerModules);
+    }
+
+    private void registerModules(DataPackRegistryEvent.NewRegistry event) {
+        event.dataPackRegistry(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
+    }
+
+    private void register(RegisterEvent event) {
+        event.register(Registries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, () -> CastleTypes.CASTLE);
+        event.register(Registries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, () -> CastleTypes.GROUND);
+        event.register(Registries.STRUCTURE_PIECE, CastleTypes.MODULE_ID, () -> CastleTypes.MODULE);
     }
 }

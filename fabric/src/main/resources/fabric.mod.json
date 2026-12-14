@@ -10,11 +10,11 @@
     "entrypoints": {
         "main": ["${group}.CitadelsAndOubliettesFabric"]
     },
+    "mixins": ["cit_a_oub.mixins.json"],
     "depends": {
         "fabricloader": ">=${fabric_loader_version}",
         "fabric-api": "*",
         "minecraft": "${minecraft_version}",
-        "java": ">=${java_version}",
-        "lithostitched": ">=${lithostitched_version}"
+        "java": ">=${java_version}"
     }
 }

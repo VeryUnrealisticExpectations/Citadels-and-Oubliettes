@@ -3,6 +3,19 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+repositories {
+    maven {
+        url = uri('https://maven.fabricmc.net')
+        content { includeModule('net.fabricmc', 'sponge-mixin') }
+    }
+}
+
+dependencies {
+    compileOnly('net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7') {
+        transitive = false
+    }
+}
+
 neoForge {
     neoFormVersion = neo_form_version
     // Automatically enable AccessTransformers if the file exists

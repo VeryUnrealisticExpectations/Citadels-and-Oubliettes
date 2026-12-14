@@ -9,6 +9,9 @@ displayName = "${mod_name}"
 authors = "${mod_author}"
 description = '''${description}'''
 
+[[mixins]]
+config = "cit_a_oub.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
@@ -20,12 +23,5 @@ side = "BOTH"
 modId = "minecraft"
 type = "required"
 versionRange = "[${minecraft_version}]"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
-modId = "lithostitched"
-type = "required"
-versionRange = "[${lithostitched_version},)"
 ordering = "NONE"
 side = "BOTH"

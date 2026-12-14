@@ -1,0 +1,16 @@
+{
+  "type": "cit_a_oub:tiered_castle",
+  "biomes": "#cit_a_oub:has_structure/castles",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin",
+  "rules": {
+    "min_size": 160,
+    "max_size": 180,
+    "min_rise": 1,
+    "max_rise": 8,
+    "lamp_spacing": 18,
+    "villager_chance": 0.6,
+    "has_keep": true
+  }
+}

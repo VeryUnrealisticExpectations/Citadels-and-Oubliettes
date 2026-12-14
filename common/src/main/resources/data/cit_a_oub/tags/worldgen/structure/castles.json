@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "cit_a_oub:small_castle",
+    "cit_a_oub:medium_castle",
+    "cit_a_oub:large_castle",
+    "cit_a_oub:grand_castle"
+  ]
+}

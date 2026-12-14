@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.veryue.citaoub.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["ChunkStatusTasksMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

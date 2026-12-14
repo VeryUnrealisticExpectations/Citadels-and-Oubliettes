@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "cit_a_oub:small_castle",
+      "weight": 1
+    },
+    {
+      "structure": "cit_a_oub:medium_castle",
+      "weight": 1
+    },
+    {
+      "structure": "cit_a_oub:large_castle",
+      "weight": 1
+    },
+    {
+      "structure": "cit_a_oub:grand_castle",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 178214421,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 9
+    }
+  }
+}
