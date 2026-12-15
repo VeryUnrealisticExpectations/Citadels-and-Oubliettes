@@ -1,6 +1,6 @@
 package dev.veryue.citaoub.terrain;
 
-import dev.veryue.citaoub.trail.TrailPiece;
+import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.registry.CastleStructure;
 import net.minecraft.server.level.GenerationChunkHolder;
@@ -18,7 +18,7 @@ public class TerrainGrading {
         if (references.isEmpty()) return;
         for (var entry : references.entrySet()) {
             if (entry.getValue().isEmpty() || !(entry.getKey() instanceof CastleStructure
-                    || entry.getKey() instanceof TrailStructure)) continue;
+                    || entry.getKey() instanceof TrailStructure || entry.getKey() instanceof TombStructure)) continue;
             var manager = context.level().structureManager();
             if (!manager.shouldGenerateStructures()) return;
             var region = new WorldGenRegion(context.level(), chunks, step, chunk);
@@ -29,10 +29,8 @@ public class TerrainGrading {
             // Only read starts in the generation cache. CARVERS may write solely to its own chunk.
             manager.forWorldGenRegion(region).fillStartsForStructure(entry.getKey(), entry.getValue(), start -> {
                 for (var piece : start.getPieces()) {
-                    if (piece instanceof GroundPiece tile && tile.getBoundingBox().intersects(clip))
-                        tile.afterCarvers(region, context.generator(), clip);
-                    if (piece instanceof TrailPiece trail && trail.getBoundingBox().intersects(clip))
-                        trail.afterCarvers(region, clip);
+                    if (piece instanceof TerrainPiece terrain && piece.getBoundingBox().intersects(clip))
+                        terrain.afterCarvers(region, context.generator(), clip);
                 }
             });
         }

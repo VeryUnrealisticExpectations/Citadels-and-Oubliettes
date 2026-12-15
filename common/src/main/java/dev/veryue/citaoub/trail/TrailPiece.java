@@ -2,6 +2,7 @@ package dev.veryue.citaoub.trail;
 
 import java.util.List;
 
+import dev.veryue.citaoub.terrain.TerrainPiece;
 import dev.veryue.citaoub.trail.model.TrailCell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
-public class TrailPiece extends StructurePiece {
+public class TrailPiece extends StructurePiece implements TerrainPiece {
     private static final int SUPPORT = 24;
     private static final int TUNNEL = 256;
     private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
@@ -77,10 +78,11 @@ public class TrailPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
-        afterCarvers(level, clip);
+        afterCarvers(level, generator, clip);
     }
 
-    public void afterCarvers(WorldGenLevel level, BoundingBox clip) {
+    @Override
+    public void afterCarvers(WorldGenLevel level, ChunkGenerator generator, BoundingBox clip) {
         var cursor = new BlockPos.MutableBlockPos();
         for (int i = 0; i < cells.length; i++) {
             int cell = cells[i];

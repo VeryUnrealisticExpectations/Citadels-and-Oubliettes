@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
-public class GroundPiece extends StructurePiece {
+public class GroundPiece extends StructurePiece implements TerrainPiece {
     private final byte[] cells;
     private final int baseY;
     private final boolean gradeAtCarvers;
@@ -96,6 +96,7 @@ public class GroundPiece extends StructurePiece {
         }
     }
 
+    @Override
     public void afterCarvers(WorldGenLevel level, ChunkGenerator generator, BoundingBox clip) {
         if (gradeAtCarvers) grade(level, generator, clip, true);
     }

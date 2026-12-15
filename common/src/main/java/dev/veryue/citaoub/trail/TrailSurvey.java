@@ -17,9 +17,14 @@ public class TrailSurvey implements IntBinaryOperator {
     private final int x;
     private final int z;
     private final int origin;
-    private Direction forward = Direction.SOUTH;
+    private Direction forward;
 
     public TrailSurvey(Structure.GenerationContext context, int x, int z) {
+        this(context, x, z, Direction.SOUTH);
+    }
+
+    public TrailSurvey(Structure.GenerationContext context, int x, int z, Direction forward) {
+        this.forward = forward;
         this.context = context;
         this.x = x;
         this.z = z;
