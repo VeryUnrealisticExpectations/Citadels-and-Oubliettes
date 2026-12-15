@@ -1,5 +1,6 @@
 package dev.veryue.citaoub;
 
+import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
@@ -18,6 +19,8 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.MODULE_ID, CastleTypes.MODULE);
+        Registry.register(BuiltInRegistries.STRUCTURE_TYPE, TombStructure.ID, TombStructure.TYPE);
+        Registry.register(BuiltInRegistries.STRUCTURE_PIECE, TombStructure.PIECE_ID, TombStructure.PIECE);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, TrailStructure.ID, TrailStructure.TYPE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, TrailStructure.TILE_ID, TrailStructure.PIECE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, TrailStructure.MARKER_ID, TrailStructure.MARKER);

@@ -1,5 +1,6 @@
 package dev.veryue.citaoub;
 
+import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
@@ -29,6 +30,8 @@ public class CitadelsAndOubliettesNeoForge {
         event.register(Registries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, () -> CastleTypes.CASTLE);
         event.register(Registries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, () -> CastleTypes.GROUND);
         event.register(Registries.STRUCTURE_PIECE, CastleTypes.MODULE_ID, () -> CastleTypes.MODULE);
+        event.register(Registries.STRUCTURE_TYPE, TombStructure.ID, () -> TombStructure.TYPE);
+        event.register(Registries.STRUCTURE_PIECE, TombStructure.PIECE_ID, () -> TombStructure.PIECE);
         event.register(Registries.STRUCTURE_TYPE, TrailStructure.ID, () -> TrailStructure.TYPE);
         event.register(Registries.STRUCTURE_PIECE, TrailStructure.TILE_ID, () -> TrailStructure.PIECE);
         event.register(Registries.STRUCTURE_PIECE, TrailStructure.MARKER_ID, () -> TrailStructure.MARKER);

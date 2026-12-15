@@ -1,0 +1,13 @@
+{
+  "structures": [
+    { "structure": "cit_a_oub:open_sky_cairn", "weight": 1 },
+    { "structure": "cit_a_oub:cliff_crypt", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "locate_offset": [8, 0, 8],
+    "spacing": 16,
+    "separation": 8,
+    "salt": 78463191
+  }
+}

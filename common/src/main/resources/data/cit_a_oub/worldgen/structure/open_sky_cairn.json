@@ -1,0 +1,10 @@
+{
+  "type": "cit_a_oub:mountain_tomb",
+  "biomes": "#cit_a_oub:has_structure/open_sky_cairn",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "tomb": "open_sky_cairn",
+  "min_above_sea_level": 8,
+  "max_relief": 5
+}

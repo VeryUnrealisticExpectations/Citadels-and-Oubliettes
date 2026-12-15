@@ -1,0 +1,10 @@
+{
+  "type": "cit_a_oub:mountain_tomb",
+  "biomes": "#cit_a_oub:has_structure/cliff_crypt",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "tomb": "cliff_crypt",
+  "min_above_sea_level": 20,
+  "min_roof_cover": 1
+}
