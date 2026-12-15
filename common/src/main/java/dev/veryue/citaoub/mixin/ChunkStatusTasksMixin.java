@@ -1,6 +1,6 @@
 package dev.veryue.citaoub.mixin;
 
-import dev.veryue.citaoub.terrain.CastleGrading;
+import dev.veryue.citaoub.terrain.TerrainGrading;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.util.StaticCache2D;
@@ -22,6 +22,6 @@ public abstract class ChunkStatusTasksMixin {
     private static void cit_a_oub$gradeTerrain(WorldGenContext context, ChunkStep step,
                                               StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk,
                                               CallbackInfoReturnable<CompletableFuture<ChunkAccess>> callback) {
-        CastleGrading.flattenTerrainForStructure(context, step, chunks, chunk);
+        TerrainGrading.gradeTerrainForStructure(context, step, chunks, chunk);
     }
 }

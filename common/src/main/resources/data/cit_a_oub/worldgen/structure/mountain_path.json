@@ -1,0 +1,7 @@
+{
+  "type": "cit_a_oub:mountain_path",
+  "biomes": "#cit_a_oub:has_structure/mountain_path",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

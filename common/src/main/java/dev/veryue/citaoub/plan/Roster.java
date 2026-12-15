@@ -32,7 +32,7 @@ public record Roster(Map<Role, List<ModuleRule>> groups, int gapSize) {
         return pick(choices(role), random);
     }
 
-    static ModuleRule pick(List<ModuleRule> choices, SplittableRandom random) {
+    public static ModuleRule pick(List<ModuleRule> choices, SplittableRandom random) {
         if (choices.isEmpty()) return null;
         if (choices.size() == 1) return choices.getFirst();
         int total = 0;

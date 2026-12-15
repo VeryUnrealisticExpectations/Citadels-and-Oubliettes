@@ -43,7 +43,7 @@ public class WallSet {
                 && roster.choices(Role.GATE).stream().allMatch(g -> g.primary().span() % 3 == 0) ? 3 : 1;
     }
 
-    WallSet(WallSet source, Footprint corner, Footprint gate, Footprint landing) {
+    private WallSet(WallSet source, Footprint corner, Footprint gate, Footprint landing) {
         this.roster = source.roster;
         this.corner = corner;
         this.gate = gate;

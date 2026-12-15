@@ -1,0 +1,11 @@
+{
+  "structures": [
+    { "structure": "cit_a_oub:mountain_path", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 16,
+    "separation": 8,
+    "salt": 78463191
+  }
+}

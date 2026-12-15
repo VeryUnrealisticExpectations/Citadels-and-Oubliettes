@@ -96,11 +96,11 @@ public class GroundPiece extends StructurePiece {
         }
     }
 
-    void afterCarvers(WorldGenLevel level, ChunkGenerator generator, BoundingBox clip) {
+    public void afterCarvers(WorldGenLevel level, ChunkGenerator generator, BoundingBox clip) {
         if (gradeAtCarvers) grade(level, generator, clip, true);
     }
 
-    void finishSurface(WorldGenLevel level, BoundingBox clip) {
+    public void finishSurface(WorldGenLevel level, BoundingBox clip) {
         var cursor = new BlockPos.MutableBlockPos();
         for (int k = 0; k < cells.length; k += 2) {
             int type = cells[k];

@@ -188,7 +188,7 @@ public class ModuleLibrary {
         }
     }
 
-    static void validateGeometry(CompoundTag tag, Vec3i size) {
+    private static void validateGeometry(CompoundTag tag, Vec3i size) {
         if (tag.contains("palettes")) throw new IllegalArgumentException("Expected one template palette");
         for (String list : new String[]{"blocks", "entities"}) {
             var entries = tag.getListOrEmpty(list);
