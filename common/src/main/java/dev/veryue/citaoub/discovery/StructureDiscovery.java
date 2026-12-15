@@ -78,7 +78,7 @@ public enum StructureDiscovery {
         var ray = new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player);
         var hit = BlockGetter.traverseBlocks(eye, end, ray,
                 (context, pos) -> clip(chunks, context, pos), ignored -> null);
-        if (hit.getType() == HitResult.Type.MISS || eye.distanceToSqr(hit.getLocation()) > RANGE * RANGE)
+        if (hit == null || hit.getType() == HitResult.Type.MISS || eye.distanceToSqr(hit.getLocation()) > RANGE * RANGE)
             return null;
 
         var pos = hit.getBlockPos();
