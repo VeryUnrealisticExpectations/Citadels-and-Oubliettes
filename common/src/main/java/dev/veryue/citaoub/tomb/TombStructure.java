@@ -41,6 +41,10 @@ public class TombStructure extends Structure {
         this.relief = relief;
     }
 
+    public TombKind kind() {
+        return kind;
+    }
+
     @Override
     public StructureType<?> type() {
         return TYPE;

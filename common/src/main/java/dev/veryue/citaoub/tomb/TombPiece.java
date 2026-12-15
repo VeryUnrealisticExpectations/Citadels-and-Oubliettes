@@ -30,6 +30,7 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
     private final StructureTemplate template;
     private final BlockPos origin;
     private final Rotation turn;
+    private final BoundingBox buildingBounds;
 
     public TombPiece(StructureTemplateManager templates, TombKind kind, TombSite site) {
         var template = load(templates, kind);
@@ -44,6 +45,7 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
         this.template = template;
         this.turn = turn;
         this.origin = origin;
+        this.buildingBounds = bounds;
     }
 
     public TombPiece(StructurePieceSerializationContext context, CompoundTag tag) {
@@ -54,10 +56,15 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
         turn = Rotation.valueOf(tag.getString("Turn").orElseThrow());
         template = load(context.structureTemplateManager(), kind);
         origin = origin(template, entrance, turn);
+        buildingBounds = template.getBoundingBox(origin, turn, BlockPos.ZERO, Mirror.NONE);
     }
 
     private static StructureTemplate load(StructureTemplateManager templates, TombKind kind) {
         return ModulePiece.load(templates, "tomb/" + kind.getSerializedName());
+    }
+
+    public BoundingBox buildingBounds() {
+        return buildingBounds;
     }
 
     private static Rotation rotation(Direction outward) {
