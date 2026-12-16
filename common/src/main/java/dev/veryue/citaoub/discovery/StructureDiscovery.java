@@ -74,7 +74,7 @@ public enum StructureDiscovery {
         var chunks = player.level().getChunkSource();
         var eye = player.getEyePosition();
         // Vanilla clipping excludes the far endpoint, so check the exact distance after clipping.
-        var end = eye.add(player.getLookAngle().normalize().scale(RANGE + 1.0e-6));
+        var end = eye.add(player.getLookAngle().normalize().scale(RANGE + 1.0e-6)); // prevent missing block
         var ray = new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player);
         var hit = BlockGetter.traverseBlocks(eye, end, ray,
                 (context, pos) -> clip(chunks, context, pos), ignored -> null);

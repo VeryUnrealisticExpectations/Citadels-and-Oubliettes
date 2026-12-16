@@ -27,6 +27,19 @@ public class CastleChestLoot implements LootTableSubProvider {
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
+        var crypt = LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.BONE)
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(8, 16)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.IRON_INGOT)
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2)))));
+        for (var piece : List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS)) {
+            crypt.withPool(LootPool.lootPool().setRolls(UniformGenerator.between(0, 1))
+                    .add(LootItem.lootTableItem(piece)));
+        }
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/cliff_crypt")), crypt);
+
         output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/bakery")),
                 LootTable.lootTable().withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
