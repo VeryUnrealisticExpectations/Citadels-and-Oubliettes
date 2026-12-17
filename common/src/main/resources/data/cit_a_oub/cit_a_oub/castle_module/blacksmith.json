@@ -1,7 +1,0 @@
-{
-  "template": "cit_a_oub:blacksmith",
-  "category": "business",
-  "order": 10,
-  "chance": 90,
-  "max_count": 1
-}

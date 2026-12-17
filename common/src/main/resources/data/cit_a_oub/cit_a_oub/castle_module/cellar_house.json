@@ -1,7 +1,0 @@
-{
-  "template": "cit_a_oub:cellar_house",
-  "category": "house",
-  "order": 10,
-  "chance": 60,
-  "counts_toward_minimum": true
-}

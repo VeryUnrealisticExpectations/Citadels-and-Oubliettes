@@ -1,0 +1,25 @@
+package dev.veryue.citaoub.worldgen.registry;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
+import net.minecraft.resources.Identifier;
+
+public record DungeonModule(Identifier template, int weight, int minDepth, Optional<Integer> maxDepth,
+                            Optional<Integer> maxPerDungeon) implements ModuleDefinition {
+    public static final MapCodec<DungeonModule> CODEC = RecordCodecBuilder.<DungeonModule>mapCodec(i -> i.group(
+            Identifier.CODEC.fieldOf("template").forGetter(DungeonModule::template),
+            Codec.intRange(1, 10000).optionalFieldOf("weight", 1).forGetter(DungeonModule::weight),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min_depth", 0).forGetter(DungeonModule::minDepth),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("max_depth").forGetter(DungeonModule::maxDepth),
+            Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_per_dungeon").forGetter(DungeonModule::maxPerDungeon)
+    ).apply(i, DungeonModule::new)).validate(module -> module.minDepth > module.maxDepth.orElse(Integer.MAX_VALUE)
+            ? DataResult.error(() -> module.template + " min_depth exceeds max_depth") : DataResult.success(module));
+
+    @Override
+    public String type() {
+        return "dungeon";
+    }
+}

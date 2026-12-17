@@ -1,0 +1,8 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:tavern",
+  "category": "business",
+  "order": 0,
+  "chance": 85,
+  "max_count": 1
+}

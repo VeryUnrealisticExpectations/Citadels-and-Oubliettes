@@ -3,7 +3,7 @@
   "minVersion": "0.8.7",
   "package": "dev.veryue.citaoub.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["ChunkStatusTasksMixin"],
+  "mixins": ["ChunkStatusTasksMixin", "DungeonServerMixin", "DungeonLoginMixin"],
   "injectors": {
     "defaultRequire": 1
   }

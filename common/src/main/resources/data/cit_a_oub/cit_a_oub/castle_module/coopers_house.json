@@ -1,8 +1,0 @@
-{
-  "template": "cit_a_oub:coopers_house",
-  "category": "compact",
-  "order": 30,
-  "chance": 80,
-  "counts_toward_minimum": true,
-  "clearance": 2
-}

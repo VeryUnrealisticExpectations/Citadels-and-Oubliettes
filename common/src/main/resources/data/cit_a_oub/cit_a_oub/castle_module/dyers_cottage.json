@@ -1,8 +1,0 @@
-{
-  "template": "cit_a_oub:dyers_cottage",
-  "category": "compact",
-  "order": 10,
-  "chance": 65,
-  "counts_toward_minimum": true,
-  "clearance": 2
-}

@@ -1,0 +1,7 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:lower_short",
+  "category": "wall",
+  "courtyard": "outer",
+  "order": 0
+}

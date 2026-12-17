@@ -1,0 +1,6 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:roundtower",
+  "category": "corner",
+  "courtyard": "inner"
+}

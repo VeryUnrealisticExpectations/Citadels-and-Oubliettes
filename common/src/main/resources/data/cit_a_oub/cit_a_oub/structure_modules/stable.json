@@ -1,0 +1,9 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:stable",
+  "category": "business",
+  "order": 20,
+  "chance": 85,
+  "max_count": 2,
+  "after_market": true
+}

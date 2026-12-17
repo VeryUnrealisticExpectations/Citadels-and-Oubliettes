@@ -1,7 +1,0 @@
-{
-  "template": "cit_a_oub:stone_cottage",
-  "category": "house",
-  "order": 30,
-  "chance": 75,
-  "counts_toward_minimum": true
-}

@@ -1,0 +1,9 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:kitchen",
+  "category": "attachment",
+  "courtyard": "inner",
+  "side": "west",
+  "chance": 80,
+  "min_width": 115
+}

@@ -1,7 +1,0 @@
-{
-  "template": "cit_a_oub:timber_house",
-  "category": "house",
-  "order": 20,
-  "chance": 65,
-  "counts_toward_minimum": true
-}

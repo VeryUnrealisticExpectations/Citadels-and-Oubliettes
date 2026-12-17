@@ -75,7 +75,7 @@ public class ModuleLibrary {
         Map<String, ModuleAsset> assets = new HashMap<>();
         Map<String, ModuleRule> modules = new HashMap<>();
         for (var entry : registry.listElements().toList()) {
-            var definition = entry.value();
+            if (!(entry.value() instanceof CastleModule definition)) continue;
             var id = entry.key().identifier();
             String key = CastleTypes.key(id);
             try {
@@ -123,7 +123,7 @@ public class ModuleLibrary {
     public synchronized CastlePlanner planner(RegistryAccess access, Structure structure) {
         var owner = access.lookupOrThrow(Registries.STRUCTURE).wrapAsHolder(structure);
         var eligible = access.lookupOrThrow(ModuleDefinition.REGISTRY).listElements()
-                .filter(entry -> entry.value().appliesTo(owner))
+                .filter(entry -> entry.value() instanceof CastleModule castle && castle.appliesTo(owner))
                 .map(entry -> rules.get(CastleTypes.key(entry.key().identifier()))).toList();
         boolean hasKeep = structure instanceof CastleStructure castle && castle.rules().hasKeep();
         var cache = hasKeep ? planners : singleCourts;
@@ -132,7 +132,7 @@ public class ModuleLibrary {
 
     private static Footprint bind(StructureTemplateManager manager, RegistryAccess access,
                                   Map<String, ModuleAsset> assets, String key,
-                                  Identifier id, Identifier location, ModuleDefinition definition,
+                                  Identifier id, Identifier location, CastleModule definition,
                                   StructureProcessorList processors) {
         var template = ModulePiece.load(manager, location.toString());
         var size = template.getSize();

@@ -1,0 +1,10 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:garrison",
+  "category": "rear_corner",
+  "courtyard": "inner",
+  "chance": 65,
+  "min_width": 109,
+  "min_depth": 92,
+  "keep_offset": -5
+}

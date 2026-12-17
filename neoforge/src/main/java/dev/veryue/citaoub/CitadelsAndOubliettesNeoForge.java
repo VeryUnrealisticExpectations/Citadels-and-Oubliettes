@@ -1,6 +1,7 @@
 package dev.veryue.citaoub;
 
 import dev.veryue.citaoub.discovery.StructureDiscovery;
+import dev.veryue.citaoub.dungeon.DungeonManager;
 import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
@@ -10,7 +11,10 @@ import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -19,7 +23,22 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public class CitadelsAndOubliettesNeoForge {
     public CitadelsAndOubliettesNeoForge(IEventBus eventBus) {
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureDiscovery.tick(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DungeonManager.registerCommands(event.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            var server = event.getServer();
+            DungeonManager.get(server).levelEvents(level -> {
+                server.markWorldsDirty();
+                NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+            }, level -> {
+                NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
+                server.markWorldsDirty();
+            });
+        });
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
+            var server = event.getServer();
+            StructureDiscovery.tick(server);
+            DungeonManager.get(server).tick();
+        });
         eventBus.addListener(this::register);
         eventBus.addListener(this::registerModules);
         eventBus.addListener(CastleChestLoot::gatherData);

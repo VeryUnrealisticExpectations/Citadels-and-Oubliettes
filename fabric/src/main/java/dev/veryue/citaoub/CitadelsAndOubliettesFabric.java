@@ -1,12 +1,15 @@
 package dev.veryue.citaoub;
 
 import dev.veryue.citaoub.discovery.StructureDiscovery;
+import dev.veryue.citaoub.dungeon.DungeonManager;
 import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
 import dev.veryue.citaoub.worldgen.registry.ModuleLibrary;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
@@ -17,7 +20,14 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
-        ServerTickEvents.END_SERVER_TICK.register(StructureDiscovery::tick);
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).levelEvents(
+                level -> ServerLevelEvents.LOAD.invoker().onLevelLoad(server, level),
+                level -> ServerLevelEvents.UNLOAD.invoker().onLevelUnload(server, level)));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            StructureDiscovery.tick(server);
+            DungeonManager.get(server).tick();
+        });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);

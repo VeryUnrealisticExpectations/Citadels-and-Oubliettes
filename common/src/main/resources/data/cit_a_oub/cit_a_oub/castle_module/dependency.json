@@ -1,8 +1,0 @@
-{
-  "template": "cit_a_oub:dependency",
-  "category": "attachment",
-  "courtyard": "inner",
-  "side": "east",
-  "chance": 75,
-  "min_width": 121
-}
