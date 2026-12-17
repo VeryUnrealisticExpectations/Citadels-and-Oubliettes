@@ -22,6 +22,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @Mod("cit_a_oub")
 public class CitadelsAndOubliettesNeoForge {
     public CitadelsAndOubliettesNeoForge(IEventBus eventBus) {
+        var events = new NeoForgeCustomEvents();
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DungeonManager.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
@@ -37,7 +38,7 @@ public class CitadelsAndOubliettesNeoForge {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
             StructureDiscovery.tick(server);
-            DungeonManager.get(server).tick();
+            DungeonManager.get(server).tick(events);
         });
         eventBus.addListener(this::register);
         eventBus.addListener(this::registerModules);

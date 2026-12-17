@@ -19,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 public class CitadelsAndOubliettesFabric implements ModInitializer {
     @Override
     public void onInitialize() {
+        var events = new FabricCustomEvents();
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).levelEvents(
@@ -26,7 +27,7 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
                 level -> ServerLevelEvents.UNLOAD.invoker().onLevelUnload(server, level)));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             StructureDiscovery.tick(server);
-            DungeonManager.get(server).tick();
+            DungeonManager.get(server).tick(events);
         });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);

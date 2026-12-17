@@ -40,6 +40,7 @@ public class DungeonManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int IDLE_TIMEOUT_TICKS = 5 * 60 * 20; // 5 minutes
     private static final int FLOOR = 64;
+    private static final Vec3 SPAWN = new Vec3(0.5, FLOOR + 1, 0.5);
     private final MinecraftServer server;
     private final Executor executor;
     private final LevelStorageSource.LevelStorageAccess storage;
@@ -76,7 +77,7 @@ public class DungeonManager {
         })));
     }
 
-    public void tick() {
+    public void tick(CommonEvents events) {
         Iterator<Map.Entry<ResourceKey<Level>, Integer>> iterator = idleTicks.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();
@@ -90,12 +91,12 @@ public class DungeonManager {
             if (idleTicks.containsKey(player.level().dimension())) {
                 if (player.getY() < FLOOR - 2) leave(player);
             } else if (player.level() == server.overworld() && !player.isSpectator() && !player.isPassenger()) {
-                checkEntry(player);
+                checkEntry(player, events);
             }
         }
     }
 
-    private void checkEntry(ServerPlayer player) {
+    private void checkEntry(ServerPlayer player, CommonEvents events) {
         var chunk = ChunkPos.containing(player.blockPosition());
         var loadedChunk = player.level().getChunkSource().getChunkNow(chunk.x(), chunk.z());
         if (loadedChunk == null) return;
@@ -105,16 +106,26 @@ public class DungeonManager {
             if (entrance != null) data.forget(player.getUUID());
             return;
         }
-        var id = data.dungeon(tomb);
+        var savedId = data.dungeon(tomb);
         // Returning puts the player inside this same box. Rearm only after they step outside.
-        if (entrance != null && entrance.dungeon().equals(id)) return;
-        var level = open(tomb, id);
-        var origin = new DungeonReturn(data.dungeon(tomb), player);
-        if (teleport(player, level, new Vec3(0.5, FLOOR + 1, 0.5), 0, 0)) {
+        if (entrance != null && entrance.dungeon().equals(savedId)) return;
+        boolean firstGeneration = savedId == null;
+        var id = firstGeneration ? UUID.randomUUID() : savedId;
+        var dimension = key(id);
+        var type = firstGeneration ? DungeonEntryType.FIRST_GENERATION : DungeonEntryType.REPEATED_JOIN;
+        var entry = new DungeonEntry(player, type, tomb, dimension, SPAWN);
+        var origin = new DungeonReturn(id, player);
+        events.enterDungeon(entry);
+        var level = open(dimension);
+        if (firstGeneration) {
+            data.register(tomb, id);
+        }
+        boolean entered = teleport(player, level, SPAWN, 0, 0);
+        if (entered) {
             data.remember(player.getUUID(), origin);
-            server.getDataStorage().scheduleSave();
             idleTicks.put(level.dimension(), 0);
         }
+        if (firstGeneration || entered) server.getDataStorage().scheduleSave();
     }
 
     private @Nullable String tombAt(ServerPlayer player, ChunkPos chunk) {
@@ -134,9 +145,7 @@ public class DungeonManager {
         return ResourceKey.create(Registries.DIMENSION, CastleTypes.id("dungeon/" + id));
     }
 
-    private ServerLevel open(String tomb, @Nullable UUID savedId) {
-        var id = savedId == null ? UUID.randomUUID() : savedId;
-        var dimension = key(id);
+    private ServerLevel open(ResourceKey<Level> dimension) {
         var existing = levels.get(dimension);
         if (existing != null) return existing;
 
@@ -153,16 +162,17 @@ public class DungeonManager {
         levels.put(dimension, level);
         idleTicks.put(dimension, 0);
         loaded.accept(level);
-        if (savedId == null) {
-            var pos = new BlockPos.MutableBlockPos();
-            for (int x = -16; x <= 16; x++) {
-                for (int z = -16; z <= 16; z++) {
-                    level.setBlock(pos.set(x, FLOOR, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                }
-            }
-            data.register(tomb, id);
-        }
+        generatePlatform(level);
         return level;
+    }
+
+    private static void generatePlatform(ServerLevel level) {
+        var pos = new BlockPos.MutableBlockPos();
+        for (int x = -16; x <= 16; x++) {
+            for (int z = -16; z <= 16; z++) {
+                level.setBlock(pos.set(x, FLOOR, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     private boolean close(ServerLevel level) {
