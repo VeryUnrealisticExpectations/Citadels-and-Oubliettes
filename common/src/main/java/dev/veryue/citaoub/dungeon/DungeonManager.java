@@ -24,8 +24,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
@@ -39,8 +37,6 @@ import org.slf4j.Logger;
 public class DungeonManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int IDLE_TIMEOUT_TICKS = 5 * 60 * 20; // 5 minutes
-    private static final int FLOOR = 64;
-    private static final Vec3 SPAWN = new Vec3(0.5, FLOOR + 1, 0.5);
     private final MinecraftServer server;
     private final Executor executor;
     private final LevelStorageSource.LevelStorageAccess storage;
@@ -88,9 +84,7 @@ public class DungeonManager {
         }
         for (var player : server.getPlayerList().getPlayers()) {
             if (!player.isAlive() || player.isChangingDimension() || player.isRemoved()) continue;
-            if (idleTicks.containsKey(player.level().dimension())) {
-                if (player.getY() < FLOOR - 2) leave(player);
-            } else if (player.level() == server.overworld() && !player.isSpectator() && !player.isPassenger()) {
+            if (player.level() == server.overworld() && !player.isSpectator() && !player.isPassenger()) {
                 checkEntry(player, events);
             }
         }
@@ -113,14 +107,27 @@ public class DungeonManager {
         var id = firstGeneration ? UUID.randomUUID() : savedId;
         var dimension = key(id);
         var type = firstGeneration ? DungeonEntryType.FIRST_GENERATION : DungeonEntryType.REPEATED_JOIN;
-        var entry = new DungeonEntry(player, type, tomb, dimension, SPAWN);
+        var entry = new DungeonEntry(player, type, tomb, dimension, DungeonEntrance.SPAWN);
         var origin = new DungeonReturn(id, player);
         events.enterDungeon(entry);
         var level = open(dimension);
         if (firstGeneration) {
             data.register(tomb, id);
         }
-        boolean entered = teleport(player, level, SPAWN, 0, 0);
+        DungeonEntrance room;
+        try {
+            room = DungeonEntrance.prepare(level);
+        } catch (RuntimeException failure) {
+            LOGGER.error("Cannot enter dungeon {}", dimension, failure);
+            room = null;
+        }
+        if (room == null) {
+            player.sendSystemMessage(Component.literal("Dungeon entrance unavailable. Step outside the tomb to retry."));
+            // Latch this attempt until the player leaves, avoiding a new attempt every tick.
+            data.remember(player.getUUID(), origin);
+            return;
+        }
+        boolean entered = teleport(player, level, entry.spawnPosition(), room.yaw(), 22);
         if (entered) {
             data.remember(player.getUUID(), origin);
             idleTicks.put(level.dimension(), 0);
@@ -162,17 +169,7 @@ public class DungeonManager {
         levels.put(dimension, level);
         idleTicks.put(dimension, 0);
         loaded.accept(level);
-        generatePlatform(level);
         return level;
-    }
-
-    private static void generatePlatform(ServerLevel level) {
-        var pos = new BlockPos.MutableBlockPos();
-        for (int x = -16; x <= 16; x++) {
-            for (int z = -16; z <= 16; z++) {
-                level.setBlock(pos.set(x, FLOOR, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }
     }
 
     private boolean close(ServerLevel level) {
@@ -212,7 +209,7 @@ public class DungeonManager {
         var dimension = key(back.dungeon());
         if (!dimension.identifier().toString().equals(original.getStringOr("Dimension", ""))) return original;
         var idle = idleTicks.get(dimension);
-        if (idle != null && idle < IDLE_TIMEOUT_TICKS) {
+        if (idle != null && idle < IDLE_TIMEOUT_TICKS && DungeonEntrance.generated(levels.get(dimension))) {
             idleTicks.put(dimension, 0);
             return original;
         }

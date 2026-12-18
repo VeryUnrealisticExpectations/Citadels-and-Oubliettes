@@ -1,0 +1,6 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt_entrance",
+  "max_depth": 0,
+  "max_per_dungeon": 1
+}
