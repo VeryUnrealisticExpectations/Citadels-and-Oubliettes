@@ -8,13 +8,14 @@ import java.util.Optional;
 import net.minecraft.resources.Identifier;
 
 public record DungeonModule(Identifier template, int weight, int minDepth, Optional<Integer> maxDepth,
-                            Optional<Integer> maxPerDungeon) implements ModuleDefinition {
+                            Optional<Integer> maxPerDungeon, Optional<Identifier> encounter) implements ModuleDefinition {
     public static final MapCodec<DungeonModule> CODEC = RecordCodecBuilder.<DungeonModule>mapCodec(i -> i.group(
             Identifier.CODEC.fieldOf("template").forGetter(DungeonModule::template),
             Codec.intRange(1, 10000).optionalFieldOf("weight", 1).forGetter(DungeonModule::weight),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min_depth", 0).forGetter(DungeonModule::minDepth),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("max_depth").forGetter(DungeonModule::maxDepth),
-            Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_per_dungeon").forGetter(DungeonModule::maxPerDungeon)
+            Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_per_dungeon").forGetter(DungeonModule::maxPerDungeon),
+            Identifier.CODEC.optionalFieldOf("encounter").forGetter(DungeonModule::encounter)
     ).apply(i, DungeonModule::new)).validate(module -> module.minDepth > module.maxDepth.orElse(Integer.MAX_VALUE)
             ? DataResult.error(() -> module.template + " min_depth exceeds max_depth") : DataResult.success(module));
 

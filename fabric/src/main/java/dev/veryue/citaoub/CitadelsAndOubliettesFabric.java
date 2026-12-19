@@ -1,7 +1,11 @@
 package dev.veryue.citaoub;
 
+import com.mojang.serialization.MapCodec;
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonManager;
+import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.encounter.Encounter;
+import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
@@ -13,10 +17,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
+import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public class CitadelsAndOubliettesFabric implements ModInitializer {
+    public static final Registry<MapCodec<? extends DungeonDifficultyProvider>> DIFFICULTY_PROVIDERS =
+            FabricRegistryBuilder.create(DungeonDifficultyProvider.REGISTRY).buildAndRegister();
+
     @Override
     public void onInitialize() {
         var events = new FabricCustomEvents();
@@ -30,6 +38,8 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
             DungeonManager.get(server).tick(events);
         });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
+        DynamicRegistries.register(Encounter.REGISTRY, Encounter.CODEC);
+        Registry.register(DIFFICULTY_PROVIDERS, ServerDifficultyProvider.ID, ServerDifficultyProvider.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.MODULE_ID, CastleTypes.MODULE);

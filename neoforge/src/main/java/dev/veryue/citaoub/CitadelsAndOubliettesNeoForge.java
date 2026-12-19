@@ -2,6 +2,9 @@ package dev.veryue.citaoub;
 
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonManager;
+import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.encounter.Encounter;
+import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
@@ -17,7 +20,9 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.registries.RegistryBuilder;
 
 @Mod("cit_a_oub")
 public class CitadelsAndOubliettesNeoForge {
@@ -41,15 +46,18 @@ public class CitadelsAndOubliettesNeoForge {
             DungeonManager.get(server).tick(events);
         });
         eventBus.addListener(this::register);
+        eventBus.addListener((NewRegistryEvent event) -> event.create(new RegistryBuilder<>(DungeonDifficultyProvider.REGISTRY)));
         eventBus.addListener(this::registerModules);
         eventBus.addListener(CastleChestLoot::gatherData);
     }
 
     private void registerModules(DataPackRegistryEvent.NewRegistry event) {
         event.dataPackRegistry(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
+        event.dataPackRegistry(Encounter.REGISTRY, Encounter.CODEC);
     }
 
     private void register(RegisterEvent event) {
+        event.register(DungeonDifficultyProvider.REGISTRY, ServerDifficultyProvider.ID, () -> ServerDifficultyProvider.CODEC);
         event.register(Registries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, () -> CastleTypes.CASTLE);
         event.register(Registries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, () -> CastleTypes.GROUND);
         event.register(Registries.STRUCTURE_PIECE, CastleTypes.MODULE_ID, () -> CastleTypes.MODULE);
