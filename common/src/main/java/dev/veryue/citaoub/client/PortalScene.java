@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -21,6 +22,7 @@ public class PortalScene {
     private @Nullable ClientLevel level;
     private List<PortalTile> tiles = List.of();
     private boolean dirty;
+    private boolean textureRegistered;
     private @Nullable DungeonOverlay overlay;
 
     public void debug(DungeonDebug packet) {
@@ -28,12 +30,16 @@ public class PortalScene {
         overlay = packet.mode() == DungeonDebugMode.OFF ? null : new DungeonOverlay(level, packet);
     }
 
-    public @Nullable CustomGeometryRenderer extractDebug(ClientLevel level, CameraRenderState camera) {
-        return overlay != null && level == this.level ? overlay.extract(camera.pos) : null;
+    public @Nullable DungeonOverlay overlay() {
+        return overlay;
     }
 
     public void setLevel(@Nullable ClientLevel level) {
         if (this.level == level) return;
+        if (level != null && !textureRegistered) {
+            Minecraft.getInstance().getTextureManager().registerAndLoad(PortalTexture.ATLAS, new PortalTexture());
+            textureRegistered = true;
+        }
         this.level = level;
         overlay = null;
         chunks.clear();
@@ -97,8 +103,9 @@ public class PortalScene {
         if (dirty) rebuild(level);
         var snapshot = tiles;
         if (snapshot.isEmpty()) return null;
+        int tick = Math.floorMod(level.getGameTime(), PortalTexture.PERIOD);
         return (pose, out) -> {
-            for (int i = 0; i < snapshot.size(); i++) snapshot.get(i).draw(camera, out);
+            for (int i = 0; i < snapshot.size(); i++) snapshot.get(i).draw(camera, out, tick);
         };
     }
 }
