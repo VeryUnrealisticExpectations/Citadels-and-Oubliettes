@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Rejects teleports that would land a player outside the dungeon shell. */
+/** Checks teleport destinations against the dungeon shell so shortcuts cannot strand players outside it. */
 @Mixin(ServerPlayer.class)
 public abstract class DungeonTravelMixin {
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;",

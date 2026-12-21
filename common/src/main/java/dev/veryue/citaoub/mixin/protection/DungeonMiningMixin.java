@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** Allows visitors to mine only blocks placed by visitors. */
+/** Limits mining to recorded visitor placements so players can remove shared builds without damaging the dungeon. */
 @Mixin(ServerPlayerGameMode.class)
 public abstract class DungeonMiningMixin {
     @Shadow protected ServerLevel level;

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Rejects item uses that could alter dungeon blocks or start fires. */
+/** Rejects destructive tool and item uses before they can alter dungeon terrain or start fires. */
 @Mixin(ItemStack.class)
 public abstract class DungeonItemMixin {
     @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)

@@ -5,7 +5,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Exposes the template palette so the dungeon shell follows the shape of the room. */
+/** Exposes the template palette so protection follows the actual room shape after rotation. */
 @Mixin(StructureTemplate.class)
 public interface DungeonTemplateAccess {
     @Accessor("palettes")

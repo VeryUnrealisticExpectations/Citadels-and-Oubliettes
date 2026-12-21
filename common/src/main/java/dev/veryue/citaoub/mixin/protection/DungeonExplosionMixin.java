@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Prevents explosions from damaging dungeon blocks or starting fires while preserving damage and knockback. */
+/** Preserves explosion damage and knockback while preventing block destruction and fires in dungeons. */
 @Mixin(ServerExplosion.class)
 public abstract class DungeonExplosionMixin {
     @Shadow @Final private ServerLevel level;

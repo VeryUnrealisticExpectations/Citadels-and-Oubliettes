@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Prevents players from collecting or releasing fluids in dungeons. */
+/** Blocks bucket use so visitors cannot drain or flood a dungeon. */
 @Mixin(BucketItem.class)
 public abstract class DungeonBucketMixin {
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)

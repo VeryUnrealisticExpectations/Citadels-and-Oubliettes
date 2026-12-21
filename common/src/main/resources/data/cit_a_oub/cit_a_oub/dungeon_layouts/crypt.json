@@ -53,8 +53,8 @@
       "cit_a_oub:dungeon/crypt/rubble/scatter_5",
       "cit_a_oub:dungeon/crypt/rubble/scatter_6"
     ],
-    "wall_chance": 0.24,
-    "edge_chance": 0.09,
-    "open_chance": 0.02
+    "wall_chance": 0.42,
+    "edge_chance": 0.17,
+    "open_chance": 0.04
   }
 }

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Stops Endermen from picking up or placing blocks in dungeons. */
+/** Disables both Enderman block goals so mobs cannot move dungeon or visitor blocks. */
 @Mixin(targets = {"net.minecraft.world.entity.monster.EnderMan$EndermanTakeBlockGoal",
         "net.minecraft.world.entity.monster.EnderMan$EndermanLeaveBlockGoal"})
 public abstract class DungeonEndermanMixin {

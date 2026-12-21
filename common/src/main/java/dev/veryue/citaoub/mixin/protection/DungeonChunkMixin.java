@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Checks dungeon block changes before they reach the chunk, including changes made by mods. */
+/** Checks writes at the chunk boundary so direct edits by mods cannot bypass dungeon protection. */
 @Mixin(LevelChunk.class)
 public abstract class DungeonChunkMixin {
     @Shadow @Final private Level level;

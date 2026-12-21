@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Limits each visitor placement to the approved block and its upper half for two-block structures. */
+/** Scopes placement permission to the exact block and any matching upper half so unrelated writes stay blocked. */
 @Mixin(BlockItem.class)
 public abstract class DungeonPlacementMixin {
     @WrapOperation(method = "place", at = @At(value = "INVOKE",

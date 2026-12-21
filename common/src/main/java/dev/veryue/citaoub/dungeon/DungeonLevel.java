@@ -15,7 +15,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -29,6 +30,9 @@ import org.jspecify.annotations.Nullable;
 public class DungeonLevel extends ServerLevel {
     private static final TagKey<Block> ALLOWED = TagKey.create(Registries.BLOCK, CastleTypes.id("allowed_blocks"));
     private static final TagKey<Block> DISALLOWED = TagKey.create(Registries.BLOCK, CastleTypes.id("disallowed_blocks"));
+    // Tagged blocks can update on both sides of a connection without making dungeon blocks removable.
+    private static final TagKey<Block> ALLOWED_BLOCK_UPDATES =
+            TagKey.create(Registries.BLOCK, CastleTypes.id("dungeon/allowed_block_updates"));
     private DungeonEntrance entrance;
     private DungeonReturn origin;
     private final Predicate<ServerLevel> restoring;
@@ -190,11 +194,10 @@ public class DungeonLevel extends ServerLevel {
         if (pos.equals(placement) && after == requested) return before.isAir()
                 || (before.is(after.getBlock()) && matches(pos, before.getBlock()));
         if (!after.is(before.getBlock()) || after.getFluidState() != before.getFluidState()) return false;
-        var block = after.getBlock();
-        if (block instanceof ButtonBlock || block instanceof LeverBlock || block instanceof BasePressurePlateBlock
-                || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock) return true;
-        return matches(pos, block) && (block instanceof StairBlock || block instanceof FenceBlock
-                || block instanceof WallBlock || block instanceof IronBarsBlock || block instanceof RedStoneWireBlock);
+        if (!before.is(ALLOWED_BLOCK_UPDATES)) return false;
+        // Tagged containers may open and close without changing their facing or other properties.
+        return !before.hasBlockEntity() || (before.hasProperty(BlockStateProperties.OPEN)
+                && before.setValue(BlockStateProperties.OPEN, after.getValue(BlockStateProperties.OPEN)) == after);
     }
 
     public void changed(BlockPos pos, BlockState before, BlockState after) {

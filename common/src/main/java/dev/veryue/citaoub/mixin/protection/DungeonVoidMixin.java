@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Prevents void damage until the server returns the player to the dungeon entrance. */
+/** Suppresses void damage in dungeons so the server can safely return fallen players to the entrance. */
 @Mixin(LivingEntity.class)
 public abstract class DungeonVoidMixin {
     @Inject(method = "onBelowWorld", at = @At("HEAD"), cancellable = true)
