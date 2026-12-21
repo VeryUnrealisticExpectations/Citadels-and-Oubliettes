@@ -18,6 +18,11 @@ neoForge {
         client {
             client()
             gameDirectory = this.mkdir(this.file('runs/client'))
+            // Iris 1.11.4 maps vanilla item_cutout to an entity shader. Only the IDE
+            // GL validator requires its extra Sampler1 overlay on an item draw.
+            if (this.file('runs/client/mods/iris-neoforge-1.11.4+mc26.1.2.jar').isFile()) {
+                systemProperty('neoforge.disableGlValidation', 'true')
+            }
         }
         data {
             serverData()
