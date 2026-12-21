@@ -1,5 +1,6 @@
 package dev.veryue.citaoub.dungeon;
 
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.worldgen.CastleTypes;
@@ -8,6 +9,8 @@ import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -16,6 +19,8 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -29,17 +34,41 @@ public class DungeonEntrance extends SavedData {
     private static final Identifier MODULE = CastleTypes.id("crypt_entrance");
     private static final Identifier SPAWN_MARKER = CastleTypes.id("player_spawn");
     private static final Identifier MOB_MARKER = CastleTypes.id("mob_spawn/");
-    private static final BlockPos LANDING = new BlockPos(0, 65, 0);
+    public static final BlockPos LANDING = new BlockPos(0, 65, 0);
+    public static final BoundingBox RESERVED = BoundingBox.fromCorners(LANDING, LANDING.above().south());
     public static final Vec3 SPAWN = Vec3.atBottomCenterOf(LANDING);
     private static final SavedDataType<DungeonEntrance> TYPE = new SavedDataType<>(
-            CastleTypes.id("entrance"), () -> new DungeonEntrance(Direction.NORTH),
-            Direction.CODEC.fieldOf("facing").codec().xmap(DungeonEntrance::new, entry -> entry.facing),
+            CastleTypes.id("entrance"), () -> new DungeonEntrance(Direction.NORTH, Optional.empty(), new DungeonBuilds()),
+            RecordCodecBuilder.create(i -> i.group(
+                    Direction.CODEC.fieldOf("facing").forGetter(e -> e.facing),
+                    DungeonShell.CODEC.optionalFieldOf("shell").forGetter(e -> Optional.ofNullable(e.shell)),
+                    DungeonBuilds.CODEC.optionalFieldOf("builds").forGetter(e -> Optional.of(e.builds))
+            ).apply(i, (facing, shell, builds) -> new DungeonEntrance(facing, shell, builds.orElseGet(DungeonBuilds::new)))),
             DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
     private final Direction facing;
+    private final @Nullable DungeonShell shell;
+    private final DungeonBuilds builds;
 
-    private DungeonEntrance(Direction facing) {
+    private DungeonEntrance(Direction facing, Optional<DungeonShell> shell, DungeonBuilds builds) {
+        this.builds = builds;
         this.facing = facing;
+        this.shell = shell.orElse(null);
+    }
+
+    public DungeonShell shell() {
+        return Objects.requireNonNull(shell);
+    }
+
+    public boolean matches(BlockPos pos, Block block) {
+        return builds.matches(shell().cell(pos), block);
+    }
+
+    public void record(BlockPos pos, BlockState state) {
+        int cell = shell().cell(pos);
+        if (state.isAir()) builds.remove(cell);
+        else builds.add(cell, state.getBlock());
+        setDirty();
     }
 
     public float yaw() {
@@ -54,19 +83,20 @@ public class DungeonEntrance extends SavedData {
     public static @Nullable DungeonEntrance prepare(ServerLevel level) {
         var storage = level.getDataStorage();
         var saved = storage.get(TYPE);
-        if (saved != null) return clearLanding(level) ? saved : null;
-        var entrance = place(level);
+        if (saved != null && !clearLanding(level, LANDING)) return null;
+        if (saved != null && saved.shell != null) return saved;
+        var entrance = place(level, saved);
         if (entrance != null) storage.set(TYPE, entrance);
         return entrance;
     }
 
-    private static boolean clearLanding(ServerLevel level) {
-        var floor = LANDING.below();
+    public static boolean clearLanding(ServerLevel level, BlockPos pos) {
+        var floor = pos.below();
         return level.getBlockState(floor).isCollisionShapeFullBlock(level, floor)
-                && level.isEmptyBlock(LANDING) && level.isEmptyBlock(LANDING.above());
+                && level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above());
     }
 
-    private static @Nullable DungeonEntrance place(ServerLevel level) {
+    private static @Nullable DungeonEntrance place(ServerLevel level, @Nullable DungeonEntrance saved) {
         var pool = ServerDifficultyProvider.INSTANCE.resolve(level);
         var registry = level.registryAccess().lookupOrThrow(ModuleDefinition.REGISTRY);
         if (!(registry.getValue(MODULE) instanceof DungeonModule module)) {
@@ -82,6 +112,14 @@ public class DungeonEntrance extends SavedData {
         if (!facing.getAxis().isHorizontal()) throw new IllegalStateException("Vertical player_spawn in " + module.template());
 
         var origin = LANDING.subtract(spawn.pos());
+        var connector = markers.stream().filter(marker -> marker.name().equals(CastleTypes.id("connection/main")))
+                .findFirst().orElseThrow().info().pos();
+        var shell = DungeonShell.create(template, origin, connector);
+        if (saved != null) {
+            if (!(level instanceof DungeonLevel dungeon) || !dungeon.install(shell, () -> shell.seal(level)))
+                throw new IllegalStateException("Existing build obstructs crypt arch");
+            return new DungeonEntrance(saved.facing, Optional.of(shell), new DungeonBuilds());
+        }
         var positions = mobPositions(markers, origin);
         var party = module.encounter().flatMap(id -> {
             var table = level.registryAccess().lookupOrThrow(Encounter.REGISTRY).getValue(id);
@@ -104,13 +142,14 @@ public class DungeonEntrance extends SavedData {
                 level.getChunk(x, z);
             }
         }
-        if (!template.placeInWorld(level, origin, LANDING, settings, level.getRandom(),
-                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+        if (!(level instanceof DungeonLevel dungeon) || !dungeon.install(shell, () ->
+                template.placeInWorld(level, origin, LANDING, settings, level.getRandom(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE) && shell.seal(level))) {
             throw new IllegalStateException("Failed to place " + module.template());
         }
-        if (!clearLanding(level)) return null;
+        if (!clearLanding(level, LANDING)) return null;
         party.ifPresent(group -> group.spawn(level, positions, MODULE, module.encounter().orElseThrow()));
-        return new DungeonEntrance(facing);
+        return new DungeonEntrance(facing, Optional.of(shell), new DungeonBuilds());
     }
 
     private static List<BlockPos> mobPositions(List<StructureTemplate.JigsawBlockInfo> markers, BlockPos origin) {

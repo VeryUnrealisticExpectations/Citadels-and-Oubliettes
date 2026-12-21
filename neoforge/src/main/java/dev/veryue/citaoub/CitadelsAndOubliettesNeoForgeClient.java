@@ -1,8 +1,10 @@
 package dev.veryue.citaoub;
 
+import dev.veryue.citaoub.client.DungeonOverlay;
 import dev.veryue.citaoub.client.PortalFadeOverlay;
 import dev.veryue.citaoub.client.PortalScene;
 import dev.veryue.citaoub.client.PortalTile;
+import dev.veryue.citaoub.dungeon.DungeonDebug;
 import dev.veryue.citaoub.dungeon.PortalFade;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,11 +25,15 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public class CitadelsAndOubliettesNeoForgeClient {
     private static final RenderType PORTAL = RenderType.create("cit_a_oub:dungeon_portal", PortalTile.createSetup());
     private static final ContextKey<CustomGeometryRenderer> PORTALS = new ContextKey<>(CastleTypes.id("portals"));
+    private static final RenderType DEBUG = RenderType.create("cit_a_oub:dungeon_debug", DungeonOverlay.createSetup());
+    private static final ContextKey<CustomGeometryRenderer> OVERLAY = new ContextKey<>(CastleTypes.id("dungeon_debug"));
 
     public CitadelsAndOubliettesNeoForgeClient(IEventBus eventBus) {
-        eventBus.addListener((RegisterClientPayloadHandlersEvent event) ->
-                event.register(PortalFade.TYPE, (fade, context) -> PortalFadeOverlay.receive(fade)));
         var scene = new PortalScene();
+        eventBus.addListener((RegisterClientPayloadHandlersEvent event) -> {
+            event.register(PortalFade.TYPE, (fade, context) -> PortalFadeOverlay.receive(fade));
+            event.register(DungeonDebug.TYPE, (packet, context) -> scene.debug(packet));
+        });
         NeoForge.EVENT_BUS.addListener((LevelEvent.Load event) -> {
             if (event.getLevel() instanceof ClientLevel level) scene.setLevel(level);
         });
@@ -44,10 +50,13 @@ public class CitadelsAndOubliettesNeoForgeClient {
             var level = event.getLevel();
             var state = event.getRenderState();
             state.setRenderData(PORTALS, scene.extract(level, state.cameraRenderState));
+            state.setRenderData(OVERLAY, scene.extractDebug(level, state.cameraRenderState));
         });
         NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> {
             var portals = event.getLevelRenderState().getRenderData(PORTALS);
             if (portals != null) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), PORTAL, portals);
+            var overlay = event.getLevelRenderState().getRenderData(OVERLAY);
+            if (overlay != null) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), DEBUG, overlay);
         });
     }
 }

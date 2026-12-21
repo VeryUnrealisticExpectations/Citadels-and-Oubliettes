@@ -1,5 +1,7 @@
 package dev.veryue.citaoub.client;
 
+import dev.veryue.citaoub.dungeon.DungeonDebug;
+import dev.veryue.citaoub.dungeon.DungeonDebugMode;
 import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -19,10 +21,21 @@ public class PortalScene {
     private @Nullable ClientLevel level;
     private List<PortalTile> tiles = List.of();
     private boolean dirty;
+    private @Nullable DungeonOverlay overlay;
+
+    public void debug(DungeonDebug packet) {
+        if (level == null || !level.dimension().equals(packet.dimension())) return;
+        overlay = packet.mode() == DungeonDebugMode.OFF ? null : new DungeonOverlay(level, packet);
+    }
+
+    public @Nullable CustomGeometryRenderer extractDebug(ClientLevel level, CameraRenderState camera) {
+        return overlay != null && level == this.level ? overlay.extract(camera.pos) : null;
+    }
 
     public void setLevel(@Nullable ClientLevel level) {
         if (this.level == level) return;
         this.level = level;
+        overlay = null;
         chunks.clear();
         tiles = List.of();
         dirty = false;
