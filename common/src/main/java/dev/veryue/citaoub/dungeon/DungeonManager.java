@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -24,11 +25,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -42,6 +45,8 @@ public class DungeonManager {
     private final LevelStorageSource.LevelStorageAccess storage;
     private final Map<ResourceKey<Level>, ServerLevel> levels;
     private final Map<ResourceKey<Level>, Integer> idleTicks = new HashMap<>();
+    private final Map<UUID, PortalTravel> transitions = new HashMap<>();
+    private int nextToken;
     private final DungeonData data;
     private Consumer<ServerLevel> loaded = level -> {};
     private Consumer<ServerLevel> unloading = level -> {};
@@ -82,67 +87,96 @@ public class DungeonManager {
             entry.setValue(ticks);
             if (ticks == IDLE_TIMEOUT_TICKS && close(level)) iterator.remove();
         }
-        for (var player : server.getPlayerList().getPlayers()) {
-            if (!player.isAlive() || player.isChangingDimension() || player.isRemoved()) continue;
-            if (player.level() == server.overworld() && !player.isSpectator() && !player.isPassenger()) {
-                checkEntry(player, events);
+        if (transitions.isEmpty()) return;
+        var pending = transitions.entrySet().iterator();
+        while (pending.hasNext()) {
+            var entry = pending.next();
+            var player = server.getPlayerList().getPlayer(entry.getKey());
+            var travel = entry.getValue();
+            if (player == null || player.hasDisconnected() || player.getId() != travel.playerId) {
+                pending.remove();
+                continue;
             }
+            if (!travel.finished()) {
+                boolean valid = eligible(player) && player.level().dimension().equals(travel.source);
+                if (valid && travel.waiting()) continue;
+                try {
+                    if (valid && travel.canTravel(player)) {
+                        boolean moved = travel.tomb == null ? leave(player)
+                                : enter(player, travel.tomb, travel.center, travel.facing, events);
+                        if (!moved) unavailable(player);
+                    }
+                } catch (RuntimeException failure) {
+                    LOGGER.error("Dungeon travel failed at {} in {}", travel.pos, travel.source, failure);
+                    unavailable(player);
+                } finally {
+                    travel.finish(player);
+                }
+            }
+            // A failed attempt stays latched only while the player is in the doorway.
+            if (!travel.inside(player)) pending.remove();
         }
     }
 
-    private void checkEntry(ServerPlayer player, CommonEvents events) {
-        var chunk = ChunkPos.containing(player.blockPosition());
-        var loadedChunk = player.level().getChunkSource().getChunkNow(chunk.x(), chunk.z());
-        if (loadedChunk == null) return;
-        var entrance = data.entrance(player.getUUID());
-        var tomb = loadedChunk.getAllReferences().isEmpty() ? null : tombAt(player, chunk);
-        if (tomb == null) {
-            if (entrance != null) data.forget(player.getUUID());
-            return;
+    private boolean eligible(ServerPlayer player) {
+        return player.isAlive() && !player.isChangingDimension() && !player.isRemoved()
+                && !player.isSpectator() && !player.isPassenger() && !player.isVehicle();
+    }
+
+    private void unavailable(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal("Dungeon portal unavailable. Step out of the portal to retry."));
+    }
+
+    public void touchPortal(ServerPlayer player, BlockPos pos, BlockState state) {
+        var uuid = player.getUUID();
+        if (transitions.containsKey(uuid) || !eligible(player)) return;
+        PortalTravel travel;
+        if (player.level() == server.overworld()) {
+            travel = entryTravel(player, pos, state);
+            if (travel == null) return;
+        } else {
+            var back = data.entrance(uuid);
+            if (back == null || !player.level().dimension().equals(key(back.dungeon()))) return;
+            travel = new PortalTravel(++nextToken, player, pos, new AABB(pos), player.getDirection(), null);
         }
+        transitions.put(uuid, travel);
+        PortalFade.send(player, travel.token, true);
+    }
+
+    public void portalReady(ServerPlayer player, int token) {
+        var travel = transitions.get(player.getUUID());
+        if (travel != null && travel.playerId == player.getId()) travel.acknowledge(token);
+    }
+
+    private boolean enter(ServerPlayer player, String tomb, BlockPos center, Direction facing, CommonEvents events) {
         var savedId = data.dungeon(tomb);
-        // Returning puts the player inside this same box. Rearm only after they step outside.
-        if (entrance != null && entrance.dungeon().equals(savedId)) return;
         boolean firstGeneration = savedId == null;
         var id = firstGeneration ? UUID.randomUUID() : savedId;
         var dimension = key(id);
         var type = firstGeneration ? DungeonEntryType.FIRST_GENERATION : DungeonEntryType.REPEATED_JOIN;
         var entry = new DungeonEntry(player, type, tomb, dimension, DungeonEntrance.SPAWN);
-        var origin = new DungeonReturn(id, player);
+        var origin = new DungeonReturn(id, center, facing);
+        if (origin.landing(server.overworld()) == null) return false;
         events.enterDungeon(entry);
         var level = open(dimension);
-        if (firstGeneration) {
-            data.register(tomb, id);
-        }
-        DungeonEntrance room;
-        try {
-            room = DungeonEntrance.prepare(level);
-        } catch (RuntimeException failure) {
-            LOGGER.error("Cannot enter dungeon {}", dimension, failure);
-            room = null;
-        }
-        if (room == null) {
-            player.sendSystemMessage(Component.literal("Dungeon entrance unavailable. Step outside the tomb to retry."));
-            // Latch this attempt until the player leaves, avoiding a new attempt every tick.
-            data.remember(player.getUUID(), origin);
-            return;
-        }
-        boolean entered = teleport(player, level, entry.spawnPosition(), room.yaw(), 22);
-        if (entered) {
-            data.remember(player.getUUID(), origin);
-            idleTicks.put(level.dimension(), 0);
-        }
-        if (firstGeneration || entered) server.getDataStorage().scheduleSave();
+        if (firstGeneration) data.register(tomb, id);
+        var room = DungeonEntrance.prepare(level);
+        if (room == null || !teleport(player, level, entry.spawnPosition(), room.yaw(), 22)) return false;
+        data.remember(player.getUUID(), origin);
+        idleTicks.put(level.dimension(), 0);
+        server.getDataStorage().scheduleSave();
+        return true;
     }
 
-    private @Nullable String tombAt(ServerPlayer player, ChunkPos chunk) {
-        var level = player.level();
-        var pos = player.blockPosition();
-        for (var start : level.structureManager().startsForStructure(chunk, s -> s instanceof TombStructure)) {
+    private @Nullable PortalTravel entryTravel(ServerPlayer player, BlockPos pos, BlockState state) {
+        var chunk = ChunkPos.containing(pos);
+        for (var start : server.overworld().structureManager().startsForStructure(chunk, s -> s instanceof TombStructure)) {
             for (var piece : start.getPieces()) {
-                if (piece instanceof TombPiece tomb && tomb.buildingBounds().isInside(pos)) {
-                    return ((TombStructure) start.getStructure()).kind().getSerializedName() + "/" + start.getChunkPos().pack();
-                }
+                if (!(piece instanceof TombPiece tomb)) continue;
+                var doorway = tomb.portalAt(pos, state);
+                if (doorway == null) continue;
+                var id = ((TombStructure) start.getStructure()).kind().getSerializedName() + "/" + start.getChunkPos().pack();
+                return new PortalTravel(++nextToken, player, pos, doorway, tomb.outward(), id);
             }
         }
         return null;
@@ -191,7 +225,14 @@ public class DungeonManager {
     public boolean leave(ServerPlayer player) {
         var back = data.entrance(player.getUUID());
         if (back == null || !player.level().dimension().equals(key(back.dungeon()))) return false;
-        return teleport(player, server.overworld(), back.position(), back.rotation().x, back.rotation().y);
+        var world = server.overworld();
+        var pos = back.landing(world);
+        if (pos == null) {
+            pos = Vec3.atBottomCenterOf(player.adjustSpawnLocation(world, world.getRespawnData().pos()));
+        }
+        if (!teleport(player, world, pos, back.rotation().x, back.rotation().y)) return false;
+        data.forget(player.getUUID());
+        return true;
     }
 
     private boolean teleport(ServerPlayer player, ServerLevel target, Vec3 pos, float yaw, float pitch) {
@@ -207,7 +248,11 @@ public class DungeonManager {
         var back = data.entrance(player);
         if (back == null) return original;
         var dimension = key(back.dungeon());
-        if (!dimension.identifier().toString().equals(original.getStringOr("Dimension", ""))) return original;
+        var savedDimension = original.getStringOr("Dimension", "");
+        if (!dimension.identifier().toString().equals(savedDimension)) {
+            if (Level.OVERWORLD.identifier().toString().equals(savedDimension)) data.forget(player);
+            return original;
+        }
         var idle = idleTicks.get(dimension);
         if (idle != null && idle < IDLE_TIMEOUT_TICKS && DungeonEntrance.generated(levels.get(dimension))) {
             idleTicks.put(dimension, 0);
@@ -215,7 +260,9 @@ public class DungeonManager {
         }
         var tag = original.copy();
         tag.store("Dimension", Level.RESOURCE_KEY_CODEC, Level.OVERWORLD);
-        tag.store("Pos", Vec3.CODEC, back.position());
+        var landing = back.landing(server.overworld());
+        if (landing == null) tag.remove("Pos");
+        else tag.store("Pos", Vec3.CODEC, landing);
         tag.store("Rotation", Vec2.CODEC, back.rotation());
         tag.store("Motion", Vec3.CODEC, Vec3.ZERO);
         tag.putDouble("fall_distance", 0);

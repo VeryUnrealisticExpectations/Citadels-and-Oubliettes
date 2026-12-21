@@ -3,6 +3,9 @@ package dev.veryue.citaoub;
 import com.mojang.serialization.MapCodec;
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonManager;
+import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
+import dev.veryue.citaoub.dungeon.PortalFade;
+import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
@@ -18,8 +21,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class CitadelsAndOubliettesFabric implements ModInitializer {
     public static final Registry<MapCodec<? extends DungeonDifficultyProvider>> DIFFICULTY_PROVIDERS =
@@ -27,6 +33,11 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.BLOCK, DungeonPortalBlock.KEY,
+                new DungeonPortalBlock(BlockBehaviour.Properties.of().setId(DungeonPortalBlock.KEY)));
+        PayloadTypeRegistry.clientboundPlay().register(PortalFade.TYPE, PortalFade.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PortalReady.TYPE, PortalReady.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(PortalReady.TYPE, (ready, context) -> ready.handle(context.player()));
         var events = new FabricCustomEvents();
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));

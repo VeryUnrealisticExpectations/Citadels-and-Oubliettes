@@ -8,7 +8,8 @@
     "license": "${license}",
     "environment": "*",
     "entrypoints": {
-        "main": ["${group}.CitadelsAndOubliettesFabric"]
+        "main": ["${group}.CitadelsAndOubliettesFabric"],
+        "client": ["${group}.CitadelsAndOubliettesFabricClient"]
     },
     "mixins": ["cit_a_oub.mixins.json"],
     "depends": {

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -23,6 +24,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 public class TombPiece extends StructurePiece implements TerrainPiece {
     private final TombKind kind;
@@ -65,6 +68,32 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
 
     public BoundingBox buildingBounds() {
         return buildingBounds;
+    }
+
+    public Direction outward() {
+        return turn.rotate(Direction.SOUTH);
+    }
+
+    public @Nullable AABB portalAt(BlockPos pos, BlockState state) {
+        if (!buildingBounds.isInside(pos)) return null;
+        var settings = new StructurePlaceSettings().setRotation(turn);
+        var cells = template.filterBlocks(origin, settings, state.getBlock());
+        if (cells.isEmpty()) return null;
+        boolean matches = false;
+        var first = cells.getFirst().pos();
+        int x0 = first.getX(), y0 = first.getY(), z0 = first.getZ();
+        int x1 = x0, y1 = y0, z1 = z0;
+        for (var cell : cells) {
+            var p = cell.pos();
+            matches |= p.equals(pos);
+            x0 = Math.min(x0, p.getX());
+            y0 = Math.min(y0, p.getY());
+            z0 = Math.min(z0, p.getZ());
+            x1 = Math.max(x1, p.getX());
+            y1 = Math.max(y1, p.getY());
+            z1 = Math.max(z1, p.getZ());
+        }
+        return matches ? new AABB(x0, y0, z0, x1 + 1, y1 + 1, z1 + 1) : null;
     }
 
     private static Rotation rotation(Direction outward) {

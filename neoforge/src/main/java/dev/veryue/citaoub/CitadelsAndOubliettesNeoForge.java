@@ -2,6 +2,9 @@ package dev.veryue.citaoub;
 
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonManager;
+import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
+import dev.veryue.citaoub.dungeon.PortalFade;
+import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
@@ -11,6 +14,8 @@ import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
 import dev.veryue.citaoub.worldgen.registry.ModuleLibrary;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -19,6 +24,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -46,9 +52,17 @@ public class CitadelsAndOubliettesNeoForge {
             DungeonManager.get(server).tick(events);
         });
         eventBus.addListener(this::register);
+        eventBus.addListener(this::registerNetwork);
         eventBus.addListener((NewRegistryEvent event) -> event.create(new RegistryBuilder<>(DungeonDifficultyProvider.REGISTRY)));
         eventBus.addListener(this::registerModules);
         eventBus.addListener(CastleChestLoot::gatherData);
+    }
+
+    private void registerNetwork(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToClient(PortalFade.TYPE, PortalFade.CODEC);
+        registrar.playToServer(PortalReady.TYPE, PortalReady.CODEC,
+                (ready, context) -> ready.handle((ServerPlayer) context.player()));
     }
 
     private void registerModules(DataPackRegistryEvent.NewRegistry event) {
@@ -57,6 +71,8 @@ public class CitadelsAndOubliettesNeoForge {
     }
 
     private void register(RegisterEvent event) {
+        event.register(Registries.BLOCK, DungeonPortalBlock.KEY.identifier(),
+                () -> new DungeonPortalBlock(BlockBehaviour.Properties.of().setId(DungeonPortalBlock.KEY)));
         event.register(DungeonDifficultyProvider.REGISTRY, ServerDifficultyProvider.ID, () -> ServerDifficultyProvider.CODEC);
         event.register(Registries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, () -> CastleTypes.CASTLE);
         event.register(Registries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, () -> CastleTypes.GROUND);

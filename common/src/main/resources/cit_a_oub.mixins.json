@@ -4,6 +4,7 @@
   "package": "dev.veryue.citaoub.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["ChunkStatusTasksMixin", "DungeonServerMixin", "DungeonLoginMixin"],
+  "client": ["PortalFadeMixin"],
   "injectors": {
     "defaultRequire": 1
   }
