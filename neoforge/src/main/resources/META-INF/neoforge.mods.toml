@@ -6,6 +6,8 @@ license = "${license}"
 modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
+iconFile = "assets/${mod_id}/icon.png"
+logoFile = "assets/${mod_id}/icon.png"
 authors = "${mod_author}"
 description = '''${description}'''
 
