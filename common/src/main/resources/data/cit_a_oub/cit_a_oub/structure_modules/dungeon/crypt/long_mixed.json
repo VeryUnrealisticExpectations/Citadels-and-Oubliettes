@@ -1,0 +1,6 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/long_mixed",
+  "encounter": "cit_a_oub:crypt/guard",
+  "scatter": true
+}

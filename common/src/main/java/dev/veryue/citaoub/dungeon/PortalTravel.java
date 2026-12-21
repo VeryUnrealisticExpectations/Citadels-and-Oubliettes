@@ -2,6 +2,7 @@ package dev.veryue.citaoub.dungeon;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -16,12 +17,14 @@ public class PortalTravel {
     public final Direction facing;
     public final BlockPos center;
     public final @Nullable String tomb;
+    public final @Nullable Identifier layout;
     private final AABB doorway;
     private int ticks;
     private boolean ready;
     private boolean finished;
 
-    public PortalTravel(int token, ServerPlayer player, BlockPos pos, AABB doorway, Direction facing, @Nullable String tomb) {
+    public PortalTravel(int token, ServerPlayer player, BlockPos pos, AABB doorway, Direction facing,
+                        @Nullable String tomb, @Nullable Identifier layout) {
         this.token = token;
         this.playerId = player.getId();
         this.source = player.level().dimension();
@@ -31,6 +34,7 @@ public class PortalTravel {
         var middle = doorway.getCenter();
         this.center = BlockPos.containing(middle.x, doorway.minY, middle.z);
         this.tomb = tomb;
+        this.layout = layout;
     }
 
     public void acknowledge(int token) {

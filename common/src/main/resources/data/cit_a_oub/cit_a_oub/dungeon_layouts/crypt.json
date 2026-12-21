@@ -1,0 +1,60 @@
+{
+  "pools": {
+    "entrance": [
+      "cit_a_oub:dungeon/crypt/entrance"
+    ],
+    "hall": [
+      "cit_a_oub:dungeon/crypt/short_graves",
+      "cit_a_oub:dungeon/crypt/short_mixed",
+      "cit_a_oub:dungeon/crypt/short_storage",
+      "cit_a_oub:dungeon/crypt/long_graves",
+      "cit_a_oub:dungeon/crypt/long_mixed",
+      "cit_a_oub:dungeon/crypt/long_storage",
+      "cit_a_oub:dungeon/crypt/stairs",
+      "cit_a_oub:dungeon/crypt/slabs",
+      "cit_a_oub:dungeon/crypt/left",
+      "cit_a_oub:dungeon/crypt/right",
+      "cit_a_oub:dungeon/crypt/junction"
+    ],
+    "exit": [
+      "cit_a_oub:dungeon/crypt/exit"
+    ]
+  },
+  "route": [
+    {
+      "pool": "entrance"
+    },
+    {
+      "pool": "hall",
+      "min": 5,
+      "max": 12
+    },
+    {
+      "pool": "exit"
+    }
+  ],
+  "closures": [
+    "cit_a_oub:dungeon/crypt/rubble/blocked_arch"
+  ],
+  "opening": [
+    4,
+    5,
+    5,
+    5,
+    4
+  ],
+  "scatter": {
+    "floor": "#cit_a_oub:dungeon/crypt_floor",
+    "templates": [
+      "cit_a_oub:dungeon/crypt/rubble/scatter_1",
+      "cit_a_oub:dungeon/crypt/rubble/scatter_2",
+      "cit_a_oub:dungeon/crypt/rubble/scatter_3",
+      "cit_a_oub:dungeon/crypt/rubble/scatter_4",
+      "cit_a_oub:dungeon/crypt/rubble/scatter_5",
+      "cit_a_oub:dungeon/crypt/rubble/scatter_6"
+    ],
+    "wall_chance": 0.24,
+    "edge_chance": 0.09,
+    "open_chance": 0.02
+  }
+}

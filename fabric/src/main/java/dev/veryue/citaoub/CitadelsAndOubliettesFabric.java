@@ -7,6 +7,7 @@ import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
 import dev.veryue.citaoub.dungeon.PortalFade;
 import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.DungeonLayout;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
@@ -50,6 +51,7 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
         });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         DynamicRegistries.register(Encounter.REGISTRY, Encounter.CODEC);
+        DynamicRegistries.register(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
         Registry.register(DIFFICULTY_PROVIDERS, ServerDifficultyProvider.ID, ServerDifficultyProvider.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);

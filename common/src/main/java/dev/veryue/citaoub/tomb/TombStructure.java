@@ -21,6 +21,7 @@ public class TombStructure extends Structure {
     public static final MapCodec<TombStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             settingsCodec(i),
             StringRepresentable.fromEnum(TombKind::values).fieldOf("tomb").forGetter(s -> s.kind),
+            Identifier.CODEC.fieldOf("dungeon").forGetter(s -> s.dungeon),
             Codec.intRange(0, 256).fieldOf("min_above_sea_level").forGetter(s -> s.elevation),
             Codec.intRange(1, 16).optionalFieldOf("min_roof_cover", 1).forGetter(s -> s.cover),
             Codec.intRange(0, 8).optionalFieldOf("max_relief", 5).forGetter(s -> s.relief)
@@ -29,16 +30,22 @@ public class TombStructure extends Structure {
     public static final StructurePieceType PIECE = TombPiece::new;
 
     private final TombKind kind;
+    private final Identifier dungeon;
     private final int elevation;
     private final int cover;
     private final int relief;
 
-    public TombStructure(StructureSettings settings, TombKind kind, int elevation, int cover, int relief) {
+    public TombStructure(StructureSettings settings, TombKind kind, Identifier dungeon, int elevation, int cover, int relief) {
         super(settings);
         this.kind = kind;
+        this.dungeon = dungeon;
         this.elevation = elevation;
         this.cover = cover;
         this.relief = relief;
+    }
+
+    public Identifier dungeon() {
+        return dungeon;
     }
 
     public TombKind kind() {

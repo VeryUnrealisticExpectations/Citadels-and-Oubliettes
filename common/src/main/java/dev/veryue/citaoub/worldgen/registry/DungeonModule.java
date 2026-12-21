@@ -4,18 +4,23 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.veryue.citaoub.dungeon.RoomDecoration;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
 
 public record DungeonModule(Identifier template, int weight, int minDepth, Optional<Integer> maxDepth,
-                            Optional<Integer> maxPerDungeon, Optional<Identifier> encounter) implements ModuleDefinition {
+                            Optional<Integer> maxPerDungeon, Optional<Identifier> encounter,
+                            boolean scatter, List<RoomDecoration> decorations) implements ModuleDefinition {
     public static final MapCodec<DungeonModule> CODEC = RecordCodecBuilder.<DungeonModule>mapCodec(i -> i.group(
             Identifier.CODEC.fieldOf("template").forGetter(DungeonModule::template),
             Codec.intRange(1, 10000).optionalFieldOf("weight", 1).forGetter(DungeonModule::weight),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min_depth", 0).forGetter(DungeonModule::minDepth),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("max_depth").forGetter(DungeonModule::maxDepth),
             Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_per_dungeon").forGetter(DungeonModule::maxPerDungeon),
-            Identifier.CODEC.optionalFieldOf("encounter").forGetter(DungeonModule::encounter)
+            Identifier.CODEC.optionalFieldOf("encounter").forGetter(DungeonModule::encounter),
+            Codec.BOOL.optionalFieldOf("scatter", false).forGetter(DungeonModule::scatter),
+            RoomDecoration.CODEC.listOf().optionalFieldOf("decorations", List.of()).forGetter(DungeonModule::decorations)
     ).apply(i, DungeonModule::new)).validate(module -> module.minDepth > module.maxDepth.orElse(Integer.MAX_VALUE)
             ? DataResult.error(() -> module.template + " min_depth exceeds max_depth") : DataResult.success(module));
 

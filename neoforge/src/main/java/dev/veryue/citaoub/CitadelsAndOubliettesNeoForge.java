@@ -6,6 +6,7 @@ import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
 import dev.veryue.citaoub.dungeon.PortalFade;
 import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.DungeonLayout;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
@@ -68,6 +69,7 @@ public class CitadelsAndOubliettesNeoForge {
     private void registerModules(DataPackRegistryEvent.NewRegistry event) {
         event.dataPackRegistry(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         event.dataPackRegistry(Encounter.REGISTRY, Encounter.CODEC);
+        event.dataPackRegistry(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
     }
 
     private void register(RegisterEvent event) {

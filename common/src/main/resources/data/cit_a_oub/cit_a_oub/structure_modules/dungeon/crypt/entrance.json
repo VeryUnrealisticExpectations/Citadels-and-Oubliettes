@@ -1,6 +1,6 @@
 {
   "type": "dungeon",
-  "template": "cit_a_oub:dungeon/crypt_entrance",
+  "template": "cit_a_oub:dungeon/crypt/entrance",
   "max_depth": 0,
   "max_per_dungeon": 1,
   "encounter": "cit_a_oub:crypt/burial_chamber"

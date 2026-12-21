@@ -5,6 +5,7 @@
   "spawn_overrides": {},
   "terrain_adaptation": "none",
   "tomb": "open_sky_cairn",
+  "dungeon": "cit_a_oub:crypt",
   "min_above_sea_level": 8,
   "max_relief": 5
 }
