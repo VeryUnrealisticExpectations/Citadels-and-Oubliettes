@@ -16,7 +16,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -53,7 +52,7 @@ public class TrailPiece extends StructurePiece implements TerrainPiece {
             low = Math.min(low, c.y());
             high = Math.max(high, c.y());
         }
-        return new BoundingBox(x, low - SUPPORT, z, x + 15, high + 6, z + 15);
+        return new BoundingBox(x, low - SUPPORT, z, x + 15, high + 8, z + 15);
     }
 
     public TrailPiece(StructurePieceSerializationContext context, CompoundTag tag) {
@@ -95,15 +94,14 @@ public class TrailPiece extends StructurePiece implements TerrainPiece {
 
             int grain = noise(x, z);
             int patch = noise((x + (grain & 1)) >> 1, (z + (grain >> 1 & 1)) >> 1);
-            int room = (cell & TUNNEL) == 0 ? 5 : 3 + (patch & 3) % 3;
+            int room = (cell & TUNNEL) == 0 ? openClearance(level, cursor, x, y, z, clip.maxY())
+                    : 3 + (patch & 3) % 3;
             excavate(level, clip, cursor, x, y, z, Math.min(y + room, clip.maxY()));
             boolean stable = underpin(level, clip, cursor, x, y, z);
             int roll = ((grain & 4) == 0 ? grain : patch) >>> 24;
             Block paving = roll < 112 ? Blocks.COBBLESTONE : roll < 176 ? Blocks.STONE
                     : roll < 240 && stable ? Blocks.GRAVEL : Blocks.MOSSY_COBBLESTONE;
-            BlockState state = stairs[i] == 0 ? paving.defaultBlockState()
-                    : Blocks.COBBLESTONE_STAIRS.defaultBlockState()
-                    .setValue(StairBlock.FACING, Direction.from2DDataValue(stairs[i] - 1));
+            BlockState state = stairs[i] == 0 ? paving.defaultBlockState() : TrailTreads.state(stairs[i]);
             if (floor != state) level.setBlock(cursor.set(x, y, z), state, Block.UPDATE_CLIENTS);
         }
     }
@@ -126,6 +124,16 @@ public class TrailPiece extends StructurePiece implements TerrainPiece {
             level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return false;
+    }
+
+    // Peel a thin lip off an open cut without punching through a deep ridge.
+    private static int openClearance(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int y, int z, int maxY) {
+        for (int h = 6; h <= 9 && y + h <= maxY; h++) {
+            var roof = level.getBlockState(pos.set(x, y + h, z));
+            if (roof.isAir() || roof.canBeReplaced() && roof.getFluidState().isEmpty()) return h - 1;
+            if (protectedBlock(roof) || !roof.getFluidState().isEmpty() || roof.is(BlockTags.LOGS)) break;
+        }
+        return 5;
     }
 
     private void excavate(WorldGenLevel level, BoundingBox clip, BlockPos.MutableBlockPos pos,

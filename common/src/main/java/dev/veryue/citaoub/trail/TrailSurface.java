@@ -16,10 +16,13 @@ import java.util.function.IntBinaryOperator;
 
 /** Sweep the centerline, then check the full width and both shoulders before committing. */
 public class TrailSurface {
+    private static final int FIT_PASSES = 12;
     private static final int SIZE = 80;
     private static final int EMPTY = Integer.MAX_VALUE;
     private static final int[] NEIGHBORS = {1, -1, SIZE, -SIZE};
     private final IntBinaryOperator surface;
+    private final IntBinaryOperator detail;
+    private final boolean[] fixed = new boolean[SIZE * SIZE];
     private final int width;
     private final long seed;
     private final int[] ground = new int[SIZE * SIZE];
@@ -27,6 +30,11 @@ public class TrailSurface {
     private final int[] route = new int[TrailPlanner.N];
 
     public TrailSurface(IntBinaryOperator surface, int width, long seed) {
+        this(surface, surface, width, seed);
+    }
+
+    public TrailSurface(IntBinaryOperator surface, IntBinaryOperator detail, int width, long seed) {
+        this.detail = detail;
         this.surface = surface;
         this.width = width;
         this.seed = seed;
@@ -47,6 +55,7 @@ public class TrailSurface {
         int count = 0;
         for (int i = end; i >= 0; i = parent[i]) route[count++] = i;
         Arrays.fill(floor, EMPTY);
+        Arrays.fill(fixed, false);
         boolean curved = allowBends && TrailPlanner.sweep(this, seed, route, count, height);
         if (!curved) {
             Arrays.fill(floor, EMPTY);
@@ -64,11 +73,68 @@ public class TrailSurface {
                 int other = floor[i + offset];
                 if (other != EMPTY && Math.abs(y - other) > 1) return Optional.empty();
             }
-            cells.add(new TrailCell(x, y, z, cover >= y + 6, false, false));
+            cells.add(new TrailCell(x, y, z, fixed[i] && cover >= y + 6, false, false));
         }
+        int lanes = cells.size();
         if (!mark(cells, route[count - 1], route[count - 2], height[TrailPlanner.START], curved)
                 || !mark(cells, end, route[1], height[end], curved)) return Optional.empty();
+        fit(cells, lanes, end, height[end]);
         return Optional.of(new TrailPlan(width, cells));
+    }
+
+    private void fit(ArrayList<TrailCell> cells, int lanes, int end, int endY) {
+        int[] target = new int[floor.length];
+        int last = index(x(end), z(end));
+        for (int n = lanes; n < cells.size(); n++) {
+            var pad = cells.get(n);
+            for (int offset : NEIGHBORS) {
+                int i = index(pad.x(), pad.z()) + offset;
+                if (floor[i] != EMPTY && Math.abs(floor[i] - pad.y()) <= 1) fixed[i] = true;
+            }
+        }
+        for (int n = 0; n < lanes; n++) {
+            var c = cells.get(n);
+            int i = index(c.x(), c.z());
+            if (fixed[i] || c.z() == 0) {
+                target[i] = c.y();
+            } else if (i == last) {
+                target[i] = endY;
+            } else {
+                target[i] = detail == surface ? ground[i] : detail.applyAsInt(c.x(), c.z());
+            }
+        }
+
+        // Start with the connected sweep. Each move respects all four neighbors, even across bends.
+        for (int pass = 0; pass < FIT_PASSES; pass++) {
+            boolean changed = false;
+            for (int n = 0; n < lanes; n++) {
+                var c = cells.get(n);
+                int i = index(c.x(), c.z());
+                if (fixed[i] || c.z() == 0) continue;
+                int sum = target[i] * 2, count = 2;
+                int low = Integer.MIN_VALUE, high = Integer.MAX_VALUE;
+                for (int offset : NEIGHBORS) {
+                    int other = floor[i + offset];
+                    if (other == EMPTY) continue;
+                    low = Math.max(low, other - 1);
+                    high = Math.min(high, other + 1);
+                    sum += target[i + offset];
+                    count++;
+                }
+                int aim = i == last ? endY : Math.floorDiv(sum + count / 2, count);
+                int fitted = Math.clamp(aim, low, high);
+                if (floor[i] != fitted) {
+                    floor[i] = fitted;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
+        for (int n = 0; n < lanes; n++) {
+            var c = cells.get(n);
+            int y = floor[index(c.x(), c.z())];
+            if (y != c.y()) cells.set(n, new TrailCell(c.x(), y, c.z(), false, false, false));
+        }
     }
 
     private void followRoute(int[] height, int count) {
@@ -82,17 +148,22 @@ public class TrailSurface {
                 int cx = curve(x(prev), x(a), x(b), x(next), length, t);
                 int cz = curve(z(prev), z(a), z(b), z(next), length, t);
                 int y = (int) Math.round(height[a] + t * (height[b] - height[a]));
-                sweep(cx, y, cz);
+                sweep(cx, y, cz, length > STEP);
             }
         }
     }
 
     public void sweep(int cx, int y, int cz) {
+        sweep(cx, y, cz, false);
+    }
+
+    private void sweep(int cx, int y, int cz, boolean tunnel) {
         int low = -(width / 2);
         for (int dz = low; dz < low + width; dz++) {
             if (cz + dz < 0) continue;
             for (int dx = low; dx < low + width; dx++) {
                 int k = index(cx + dx, cz + dz);
+                if (tunnel) fixed[k] = true;
                 if (floor[k] != EMPTY) continue;
                 int level = y;
                 for (int offset : NEIGHBORS) {

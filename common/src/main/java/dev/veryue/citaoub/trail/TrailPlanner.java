@@ -41,8 +41,13 @@ public class TrailPlanner {
 
     public static Optional<TrailPlan> plan(long seed, int width, int height, IntBinaryOperator ground,
                                     Predicate<TrailPlan> accept) {
+        return plan(seed, width, height, ground, ground, accept);
+    }
+
+    public static Optional<TrailPlan> plan(long seed, int width, int height, IntBinaryOperator ground,
+                                           IntBinaryOperator detail, Predicate<TrailPlan> accept) {
         if (width < 2 || width > 5) throw new IllegalArgumentException("Expected a trail width of 2 to 5");
-        var terrain = new TrailSurface(ground, width, seed);
+        var terrain = new TrailSurface(ground, detail, width, seed);
         var search = new TrailPlanner(seed, height, terrain);
         search.routes();
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {

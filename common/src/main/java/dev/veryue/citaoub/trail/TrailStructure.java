@@ -5,10 +5,8 @@ import dev.veryue.citaoub.trail.model.TrailCell;
 import dev.veryue.citaoub.trail.model.TrailPlan;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,7 +53,7 @@ public class TrailStructure extends Structure {
         int size = Math.floorMod(TrailPlanner.hash(seed, -3), 10);
         int width = TrailPlanner.widthForEntrance(size + 1);
         var forward = survey.downhill(y);
-        return TrailPlanner.plan(seed, width, y, survey, survey::exposed).map(plan ->
+        return TrailPlanner.plan(seed, width, y, survey, survey::surface, survey::exposed).map(plan ->
                 new GenerationStub(start, builder -> assemble(builder, context.structureTemplateManager(),
                         start, forward, seed, plan)));
     }
@@ -64,37 +62,17 @@ public class TrailStructure extends Structure {
                                 BlockPos landing, Direction forward, long seed, TrailPlan plan) {
         if (!forward.getAxis().isHorizontal()) throw new IllegalArgumentException("Expected a horizontal approach");
         var tiles = new LinkedHashMap<ChunkPos, List<TrailCell>>();
+        var treads = new TrailTreads();
         var markers = new ArrayList<TrailMarker>();
         for (var c : plan.cells()) {
             int x = landing.getX() + c.z() * forward.getStepX() + c.x() * forward.getStepZ();
             int z = landing.getZ() + c.z() * forward.getStepZ() - c.x() * forward.getStepX();
             var cell = new TrailCell(x, c.y(), z, c.tunnel(), c.post(), c.brazier());
+            treads.add(cell);
             tiles.computeIfAbsent(new ChunkPos(x >> 4, z >> 4), k -> new ArrayList<>()).add(cell);
             if (cell.post()) markers.add(new TrailMarker(templates, cell));
         }
-        var floors = new HashMap<Long, Integer>();
-        for (var tile : tiles.values()) {
-            for (var c : tile) floors.put(ChunkPos.pack(c.x(), c.z()), c.y());
-        }
-        for (var tile : tiles.values()) builder.addPiece(new TrailPiece(tile, seed, stairs(tile, floors, markers)));
+        for (var tile : tiles.values()) builder.addPiece(new TrailPiece(tile, seed, treads.encode(tile, markers)));
         markers.forEach(builder::addPiece);
-    }
-
-    // Resolve treads against the entire route so a chunk seam cannot interrupt a flight.
-    private static byte[] stairs(List<TrailCell> tile, Map<Long, Integer> floors, List<TrailMarker> markers) {
-        byte[] result = new byte[tile.size()];
-        for (int i = 0; i < tile.size(); i++) {
-            var cell = tile.get(i);
-            if (markers.stream().anyMatch(m -> m.getBoundingBox().isInside(cell.x(), cell.y() + 1, cell.z()))) continue;
-            for (var dir : Direction.Plane.HORIZONTAL) {
-                int x = cell.x(), z = cell.z(), dx = dir.getStepX(), dz = dir.getStepZ();
-                if (floors.getOrDefault(ChunkPos.pack(x - dx, z - dz), cell.y()) == cell.y() - 1
-                        && floors.getOrDefault(ChunkPos.pack(x + dx, z + dz), cell.y() - 1) >= cell.y()) {
-                    result[i] = (byte) (dir.get2DDataValue() + 1);
-                    break;
-                }
-            }
-        }
-        return result;
     }
 }

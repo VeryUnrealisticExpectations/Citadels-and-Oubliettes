@@ -69,7 +69,7 @@ public class TombStructure extends Structure {
                     long seed = context.seed() ^ pos.pack() * 0x9E3779B97F4A7C15L;
                     var landing = site.landing();
                     var ground = new TrailSurvey(context, landing.getX(), landing.getZ(), site.outward());
-                    TrailPlanner.plan(seed, TrailPlanner.widthForEntrance(5), landing.getY(), ground, ground::exposed)
+                    TrailPlanner.plan(seed, TrailPlanner.widthForEntrance(5), landing.getY(), ground, ground::surface, ground::exposed)
                             .ifPresent(plan -> TrailStructure.assemble(builder, templates, landing, site.outward(), seed, plan));
                 }));
     }
