@@ -7,6 +7,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -26,6 +27,11 @@ public record DungeonDebug(ResourceKey<Level> dimension, DungeonDebugMode mode,
                     ByIdMap.OutOfBoundsStrategy.ZERO), DungeonDebugMode::ordinal), DungeonDebug::mode,
             DungeonShell.STREAM_CODEC.apply(ByteBufCodecs.list()), DungeonDebug::rooms,
             DungeonDebug::new);
+
+    public boolean contains(BlockPos pos) {
+        for (var room : rooms) if (room.contains(pos)) return true;
+        return false;
+    }
 
     @Override
     public Type<DungeonDebug> type() {

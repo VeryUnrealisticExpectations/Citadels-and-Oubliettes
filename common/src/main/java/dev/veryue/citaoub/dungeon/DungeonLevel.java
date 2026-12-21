@@ -3,7 +3,6 @@ package dev.veryue.citaoub.dungeon;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -60,11 +59,11 @@ public class DungeonLevel extends ServerLevel {
         return room;
     }
 
-    public boolean install(DungeonShell target, BooleanSupplier action) {
-        if (installing != null || entrance != null) return false;
+    public void install(DungeonShell target, Runnable action) {
+        if (installing != null || entrance != null) throw new IllegalStateException("Dungeon already installing or active");
         installing = target;
         try {
-            return action.getAsBoolean();
+            action.run();
         } finally {
             installing = null;
         }

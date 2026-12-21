@@ -1,25 +1,28 @@
 package dev.veryue.citaoub.dungeon;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.citaoub.dungeon.encounter.EncounterParty;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -31,29 +34,34 @@ public class DungeonEntrance extends SavedData {
     public static final BoundingBox RESERVED = BoundingBox.fromCorners(LANDING, LANDING.above().south());
     public static final Vec3 SPAWN = Vec3.atBottomCenterOf(LANDING);
     private static final Codec<DungeonEntrance> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.mapPair(DungeonShell.FIELDS, BlockPos.CODEC.fieldOf("arch")).codec()
+                    .optionalFieldOf("shell").forGetter(e -> e.legacyShell),
             DungeonShell.CODEC.listOf().optionalFieldOf("shells", List.of()).forGetter(e -> e.shells),
             DungeonBuilds.CODEC.optionalFieldOf("builds").forGetter(e -> Optional.of(e.builds)),
             Direction.CODEC.fieldOf("facing").forGetter(e -> e.facing),
-            BoundingBox.CODEC.listOf().optionalFieldOf("rooms", List.of()).forGetter(e -> e.rooms),
+            BoundingBox.CODEC.listOf().optionalFieldOf("rooms", List.of()).forGetter(e -> e.legacyRooms),
             BlockPos.CODEC.listOf().optionalFieldOf("return_portal", List.of()).forGetter(e -> e.returnPortal),
             BlockPos.CODEC.listOf().optionalFieldOf("exit_portal", List.of()).forGetter(e -> e.exitPortal)
     ).apply(i, DungeonEntrance::new));
     private static final SavedDataType<DungeonEntrance> TYPE = new SavedDataType<>(CastleTypes.id("entrance"),
-            () -> new DungeonEntrance(List.of(), Optional.empty(), Direction.NORTH, List.of(), List.of(), List.of()), CODEC,
+            () -> new DungeonEntrance(Optional.empty(), List.of(), Optional.empty(), Direction.NORTH, List.of(), List.of(), List.of()), CODEC,
             DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
+    private final Optional<Pair<DungeonShell, BlockPos>> legacyShell;
     private final List<DungeonShell> shells;
     private final DungeonBuilds builds;
     private final Direction facing;
-    private final List<BoundingBox> rooms;
+    private final List<BoundingBox> legacyRooms;
     private final List<BlockPos> returnPortal;
     private final List<BlockPos> exitPortal;
 
-    private DungeonEntrance(List<DungeonShell> shells, Optional<DungeonBuilds> builds, Direction facing, List<BoundingBox> rooms, List<BlockPos> returnPortal, List<BlockPos> exitPortal) {
+    private DungeonEntrance(Optional<Pair<DungeonShell, BlockPos>> legacyShell, List<DungeonShell> shells, Optional<DungeonBuilds> builds,
+                            Direction facing, List<BoundingBox> rooms, List<BlockPos> returnPortal, List<BlockPos> exitPortal) {
+        this.legacyShell = legacyShell;
         this.shells = shells;
         this.builds = builds.orElseGet(DungeonBuilds::new);
         this.facing = facing;
-        this.rooms = rooms;
+        this.legacyRooms = rooms;
         this.returnPortal = returnPortal;
         this.exitPortal = exitPortal;
     }
@@ -118,7 +126,7 @@ public class DungeonEntrance extends SavedData {
         var layout = level.registryAccess().lookupOrThrow(DungeonLayout.REGISTRY).getValue(layoutId);
         if (layout == null) throw new IllegalArgumentException("Missing dungeon layout " + layoutId);
         var route = DungeonRoute.plan(level, random, layout);
-        var shells = route.stream().map(DungeonShell::create).toList();
+        var shells = route.stream().map(room -> DungeonShell.create(room, layout.opening())).toList();
         var bounds = route.stream().map(DungeonRoom::bounds).toList();
         var entrance = route.getFirst();
         var exit = route.getLast();
@@ -131,37 +139,62 @@ public class DungeonEntrance extends SavedData {
         }
 
         // Older dimensions already have the first room, including player edits and the original encounter.
-        if (saved != null && !saved.rooms.isEmpty() && !saved.rooms.equals(bounds)) {
+        if (saved != null && !saved.legacyRooms.isEmpty() && !saved.legacyRooms.equals(bounds)) {
             throw new IllegalStateException("Saved dungeon layout differs from planned rooms");
         }
-        int start = saved == null ? 0 : Math.max(1, saved.rooms.size());
+        int start = saved == null ? 0 : Math.max(1, saved.legacyRooms.size());
         var fresh = route.subList(start, route.size());
         if (saved != null) {
             for (var room : fresh) room.checkVacant(level);
         }
+        var cap = saved == null ? List.<BlockPos>of() : saved.legacyCap(level, entrance, shells.getFirst(), layout.opening());
         var pool = ServerDifficultyProvider.INSTANCE.resolve(level);
         var parties = new ArrayList<Optional<EncounterParty>>();
         for (var room : fresh) parties.add(room.roll(level, pool, random));
         if (!(level instanceof DungeonLevel dungeon)) throw new IllegalStateException("Expected a dungeon level");
         for (int i = start; i < route.size(); i++) {
             var room = route.get(i);
-            if (!dungeon.install(shells.get(i), () -> {
+            dungeon.install(shells.get(i), () -> {
                 room.place(level, random);
                 for (var decoration : room.module().decorations()) decoration.place(level, room, random);
                 if (room.module().scatter()) layout.scatter().ifPresent(scatter -> scatter.place(level, room, random));
                 room.checkDoors(level, layout.opening());
-                return true;
-            })) throw new IllegalStateException("Cannot install " + room.id());
+            });
+        }
+        if (!cap.isEmpty()) {
+            dungeon.install(shells.getFirst(), () -> {
+                for (var pos : cap) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            });
+            entrance.checkDoors(level, layout.opening());
         }
         if (!clearLanding(level, LANDING)) return null;
         for (int i = 0; i < fresh.size(); i++) {
             var room = fresh.get(i);
             parties.get(i).ifPresent(party -> room.spawn(level, party));
         }
-        var result = new DungeonEntrance(shells, Optional.ofNullable(saved).map(e -> e.builds),
-                facing, bounds, back, finish);
+        var result = new DungeonEntrance(Optional.empty(), shells, Optional.ofNullable(saved).map(e -> e.builds),
+                facing, List.of(), back, finish);
         level.getDataStorage().set(TYPE, result);
         return result;
+    }
+
+    // Only the single-room protection prototype installed a temporary cap. Earlier saves
+    // have no proof that bricks in the opening belong to the generator.
+    private List<BlockPos> legacyCap(ServerLevel level, DungeonRoom entrance, DungeonShell first, List<Integer> opening) {
+        if (legacyShell.isEmpty()) return List.of();
+        var old = legacyShell.get().getFirst();
+        if (!first.bounds().equals(old.bounds()) || !Arrays.equals(first.cells(), old.cells())
+                || !legacyShell.get().getSecond().equals(entrance.marker("connection/main").pos())
+                || !opening.equals(List.of(4, 5, 5, 5, 4))) {
+            throw new IllegalStateException("Cannot match saved crypt entrance to the new route");
+        }
+        var cap = entrance.openingCells(opening);
+        for (var pos : cap) {
+            if (!level.getBlockState(pos).is(Blocks.STONE_BRICKS) || builds.matches(old.cell(pos), Blocks.STONE_BRICKS)) {
+                throw new IllegalStateException("Unexpected block in saved crypt cap at " + pos);
+            }
+        }
+        return cap;
     }
 
     public static boolean clearLanding(ServerLevel level, BlockPos pos) {

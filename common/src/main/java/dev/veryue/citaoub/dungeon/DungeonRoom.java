@@ -4,6 +4,7 @@ import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.EncounterParty;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.DungeonModule;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -74,6 +75,18 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
 
     public List<StructureBlockInfo> doors() {
         return markers.stream().filter(m -> matches(m.name(), CONNECTION)).map(JigsawBlockInfo::info).toList();
+    }
+
+    public List<BlockPos> openingCells(List<Integer> opening) {
+        var cells = new ArrayList<BlockPos>();
+        for (var door : doors()) {
+            var across = JigsawBlock.getFrontFacing(door.state()).getClockWise();
+            for (int column = 0; column < opening.size(); column++) {
+                var base = door.pos().relative(across, column - opening.size() / 2);
+                for (int y = 0; y < opening.get(column); y++) cells.add(base.above(y));
+            }
+        }
+        return cells;
     }
 
     public void checkDoors(ServerLevel level, List<Integer> opening) {

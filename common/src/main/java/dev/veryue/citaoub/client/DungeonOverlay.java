@@ -35,7 +35,7 @@ public class DungeonOverlay {
             if (packet.mode() == DungeonDebugMode.BOUNDS || packet.mode() == DungeonDebugMode.BOTH) {
                 box(room.bounds(), YELLOW, packet.mode() == DungeonDebugMode.BOTH ? 5 : 2.5F);
             }
-            if (packet.mode().showsShell()) shell(level, room.bounds(), room.cells());
+            if (packet.mode().showsShell()) shell(level, packet, room.bounds(), room.cells());
         }
         if (packet.mode().showsShell()) box(DungeonEntrance.RESERVED, GREEN, 2);
     }
@@ -63,7 +63,7 @@ public class DungeonOverlay {
                 bounds.minY() + (int) b * bounds.getYSpan(), bounds.minZ() + (int) c * bounds.getZSpan(), color, width)));
     }
 
-    private void shell(ClientLevel level, BoundingBox bounds, long[] cells) {
+    private void shell(ClientLevel level, DungeonDebug packet, BoundingBox bounds, long[] cells) {
         int sx = bounds.getXSpan(), sy = bounds.getYSpan(), sz = bounds.getZSpan();
         long volume = (long) sx * sy * sz;
         if (sx <= 0 || sy <= 0 || sz <= 0 || volume <= 0 || volume > 8_000_000
@@ -80,6 +80,7 @@ public class DungeonOverlay {
         var pos = new BlockPos.MutableBlockPos();
         shape.forAllFaces((side, x, y, z) -> {
             pos.set(bounds.minX() + x, bounds.minY() + y, bounds.minZ() + z);
+            if (packet.contains(pos.relative(side))) return;
             var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk != null && chunk.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) gaps.fill(x, y, z);
         });
