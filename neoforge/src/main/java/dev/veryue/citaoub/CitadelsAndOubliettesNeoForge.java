@@ -1,11 +1,13 @@
 package dev.veryue.citaoub;
 
 import dev.veryue.citaoub.discovery.StructureDiscovery;
+import dev.veryue.citaoub.dungeon.DungeonDebug;
 import dev.veryue.citaoub.dungeon.DungeonManager;
 import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
 import dev.veryue.citaoub.dungeon.PortalFade;
 import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.DungeonLayout;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
@@ -20,6 +22,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -34,10 +37,19 @@ import net.neoforged.neoforge.registries.RegistryBuilder;
 public class CitadelsAndOubliettesNeoForge {
     public CitadelsAndOubliettesNeoForge(IEventBus eventBus) {
         var events = new NeoForgeCustomEvents();
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player)
+                DungeonManager.get(player.level().getServer()).changedLevel(player, event.getFrom());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone event) -> {
+            if (event.getEntity() instanceof ServerPlayer player)
+                DungeonManager.get(player.level().getServer()).changedLevel(player, event.getOriginal().level().dimension());
+        });
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DungeonManager.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             var server = event.getServer();
+            DungeonManager.get(server).snapshotRestoration(level -> level.restoringBlockSnapshots);
             DungeonManager.get(server).levelEvents(level -> {
                 server.markWorldsDirty();
                 NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
@@ -61,6 +73,7 @@ public class CitadelsAndOubliettesNeoForge {
     private void registerNetwork(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
         registrar.playToClient(PortalFade.TYPE, PortalFade.CODEC);
+        registrar.playToClient(DungeonDebug.TYPE, DungeonDebug.CODEC);
         registrar.playToServer(PortalReady.TYPE, PortalReady.CODEC,
                 (ready, context) -> ready.handle((ServerPlayer) context.player()));
     }
@@ -68,6 +81,7 @@ public class CitadelsAndOubliettesNeoForge {
     private void registerModules(DataPackRegistryEvent.NewRegistry event) {
         event.dataPackRegistry(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         event.dataPackRegistry(Encounter.REGISTRY, Encounter.CODEC);
+        event.dataPackRegistry(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
     }
 
     private void register(RegisterEvent event) {

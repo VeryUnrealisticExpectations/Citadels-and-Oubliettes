@@ -5,6 +5,7 @@
   "spawn_overrides": {},
   "terrain_adaptation": "none",
   "tomb": "cliff_crypt",
+  "dungeon": "cit_a_oub:crypt",
   "min_above_sea_level": 20,
   "min_roof_cover": 1
 }

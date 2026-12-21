@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone_bricks",
+    "minecraft:mossy_stone_bricks",
+    "minecraft:cracked_stone_bricks",
+    "minecraft:andesite",
+    "minecraft:polished_andesite",
+    "minecraft:deepslate_tiles",
+    "minecraft:deepslate_bricks",
+    "minecraft:chiseled_stone_bricks",
+    "minecraft:tuff_bricks",
+    "minecraft:polished_tuff",
+    "minecraft:polished_deepslate"
+  ]
+}

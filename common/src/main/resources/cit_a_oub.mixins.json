@@ -3,7 +3,21 @@
   "minVersion": "0.8.7",
   "package": "dev.veryue.citaoub.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["ChunkStatusTasksMixin", "DungeonServerMixin", "DungeonLoginMixin"],
+  "mixins": [
+    "ChunkStatusTasksMixin",
+    "DungeonServerMixin",
+    "DungeonLoginMixin",
+    "protection.DungeonTemplateAccess",
+    "protection.DungeonChunkMixin",
+    "protection.DungeonPlacementMixin",
+    "protection.DungeonMiningMixin",
+    "protection.DungeonExplosionMixin",
+    "protection.DungeonEndermanMixin",
+    "protection.DungeonItemMixin",
+    "protection.DungeonBucketMixin",
+    "protection.DungeonTravelMixin",
+    "protection.DungeonVoidMixin"
+  ],
   "client": ["PortalFadeMixin"],
   "injectors": {
     "defaultRequire": 1

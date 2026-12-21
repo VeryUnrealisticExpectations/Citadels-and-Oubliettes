@@ -1,0 +1,25 @@
+{
+  "values": [
+    "minecraft:tnt",
+    "minecraft:carved_pumpkin",
+    "minecraft:jack_o_lantern",
+    "minecraft:pumpkin",
+    "minecraft:cake",
+    "minecraft:cauldron",
+    "minecraft:piston",
+    "minecraft:sticky_piston",
+    "minecraft:piston_head",
+    "minecraft:fire",
+    "minecraft:soul_fire",
+    "minecraft:powder_snow",
+    "minecraft:nether_portal",
+    "minecraft:end_portal_frame",
+    "minecraft:respawn_anchor",
+    "minecraft:sponge",
+    "minecraft:frosted_ice",
+    "minecraft:ice",
+    "minecraft:dragon_egg",
+    "minecraft:chorus_flower",
+    "minecraft:chorus_plant"
+  ]
+}

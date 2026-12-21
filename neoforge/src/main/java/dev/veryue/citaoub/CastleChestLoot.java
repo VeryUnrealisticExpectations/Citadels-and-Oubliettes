@@ -9,12 +9,14 @@ import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableProvider.SubProviderEntry;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -25,8 +27,41 @@ public class CastleChestLoot implements LootTableSubProvider {
         event.createProvider((output, lookup) -> new LootTableProvider(output, Set.of(), List.of(chests), lookup));
     }
 
+    private LootPool.Builder treasure(Item item, int min, int max) {
+        return LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(item)
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))));
+    }
+
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
+        var junk = LootPool.lootPool()
+                .when(LootItemRandomChanceCondition.randomChance(0.25F))
+                .setRolls(UniformGenerator.between(23, 24))
+                .add(LootItem.lootTableItem(Items.BONE).setWeight(5))
+                .add(LootItem.lootTableItem(Items.PAPER).setWeight(5))
+                .add(LootItem.lootTableItem(Items.ROTTEN_FLESH).setWeight(3))
+                .add(LootItem.lootTableItem(Items.STRING).setWeight(2))
+                .add(LootItem.lootTableItem(Items.STICK).setWeight(2))
+                .add(LootItem.lootTableItem(Items.FEATHER))
+                .add(LootItem.lootTableItem(Items.BOWL))
+                .add(LootItem.lootTableItem(Items.GLASS_BOTTLE))
+                .apply(SetItemCountFunction.setCount(UniformGenerator.between(2, 4))
+                        .when(LootItemRandomChanceCondition.randomChance(0.08F)));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_barrel")),
+                LootTable.lootTable().withPool(junk));
+
+        var treasury = LootTable.lootTable()
+                .withPool(treasure(Items.IRON_INGOT, 6, 12))
+                .withPool(treasure(Items.DIAMOND, 1, 3))
+                .withPool(treasure(Items.EMERALD, 3, 8))
+                .withPool(treasure(Items.IRON_CHESTPLATE, 1, 1));
+        for (var piece : List.of(Items.IRON_HELMET, Items.IRON_LEGGINGS, Items.IRON_BOOTS)) {
+            treasury.withPool(LootPool.lootPool().setRolls(UniformGenerator.between(0, 1))
+                    .add(LootItem.lootTableItem(piece)));
+        }
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_treasury")), treasury);
+
         var crypt = LootTable.lootTable()
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.BONE)

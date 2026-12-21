@@ -2,11 +2,13 @@ package dev.veryue.citaoub;
 
 import com.mojang.serialization.MapCodec;
 import dev.veryue.citaoub.discovery.StructureDiscovery;
+import dev.veryue.citaoub.dungeon.DungeonDebug;
 import dev.veryue.citaoub.dungeon.DungeonManager;
 import dev.veryue.citaoub.dungeon.DungeonPortalBlock;
 import dev.veryue.citaoub.dungeon.PortalFade;
 import dev.veryue.citaoub.dungeon.PortalReady;
 import dev.veryue.citaoub.dungeon.encounter.DungeonDifficultyProvider;
+import dev.veryue.citaoub.dungeon.DungeonLayout;
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.tomb.TombStructure;
@@ -15,6 +17,8 @@ import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.ModuleDefinition;
 import dev.veryue.citaoub.worldgen.registry.ModuleLibrary;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -36,9 +40,14 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
         Registry.register(BuiltInRegistries.BLOCK, DungeonPortalBlock.KEY,
                 new DungeonPortalBlock(BlockBehaviour.Properties.of().setId(DungeonPortalBlock.KEY)));
         PayloadTypeRegistry.clientboundPlay().register(PortalFade.TYPE, PortalFade.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(DungeonDebug.TYPE, DungeonDebug.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(PortalReady.TYPE, PortalReady.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PortalReady.TYPE, (ready, context) -> ready.handle(context.player()));
         var events = new FabricCustomEvents();
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) ->
+                DungeonManager.get(to.getServer()).changedLevel(player, from.dimension()));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) ->
+                DungeonManager.get(player.level().getServer()).changedLevel(player, oldPlayer.level().dimension()));
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).levelEvents(
@@ -50,6 +59,7 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
         });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         DynamicRegistries.register(Encounter.REGISTRY, Encounter.CODEC);
+        DynamicRegistries.register(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
         Registry.register(DIFFICULTY_PROVIDERS, ServerDifficultyProvider.ID, ServerDifficultyProvider.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);

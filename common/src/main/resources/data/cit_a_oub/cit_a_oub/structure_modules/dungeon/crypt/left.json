@@ -1,0 +1,6 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/left",
+  "encounter": "cit_a_oub:crypt/patrol",
+  "scatter": true
+}
