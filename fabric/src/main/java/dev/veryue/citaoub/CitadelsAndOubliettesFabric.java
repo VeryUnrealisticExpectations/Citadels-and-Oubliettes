@@ -1,6 +1,7 @@
 package dev.veryue.citaoub;
 
 import com.mojang.serialization.MapCodec;
+import dev.veryue.citaoub.discovery.DiscoveryNamePool;
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonDebug;
 import dev.veryue.citaoub.dungeon.DungeonManager;
@@ -48,18 +49,21 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
                 DungeonManager.get(to.getServer()).changedLevel(player, from.dimension()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) ->
                 DungeonManager.get(player.level().getServer()).changedLevel(player, oldPlayer.level().dimension()));
+        var discovery = new StructureDiscovery();
+        ServerLifecycleEvents.SERVER_STARTING.register(discovery::validate);
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).levelEvents(
                 level -> ServerLevelEvents.LOAD.invoker().onLevelLoad(server, level),
                 level -> ServerLevelEvents.UNLOAD.invoker().onLevelUnload(server, level)));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            StructureDiscovery.tick(server);
+            discovery.tick(server);
             DungeonManager.get(server).tick(events);
         });
         DynamicRegistries.register(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         DynamicRegistries.register(Encounter.REGISTRY, Encounter.CODEC);
         DynamicRegistries.register(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
+        DynamicRegistries.register(DiscoveryNamePool.REGISTRY, DiscoveryNamePool.CODEC);
         Registry.register(DIFFICULTY_PROVIDERS, ServerDifficultyProvider.ID, ServerDifficultyProvider.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, CastleTypes.TIERED_CASTLE_ID, CastleTypes.CASTLE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, CastleTypes.GROUND_ID, CastleTypes.GROUND);

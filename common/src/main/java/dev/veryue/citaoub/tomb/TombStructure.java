@@ -3,19 +3,23 @@ package dev.veryue.citaoub.tomb;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.veryue.citaoub.discovery.Discoverable;
+import dev.veryue.citaoub.discovery.DiscoveryNamePool;
 import dev.veryue.citaoub.trail.TrailPlanner;
 import dev.veryue.citaoub.trail.TrailStructure;
 import dev.veryue.citaoub.trail.TrailSurvey;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
-public class TombStructure extends Structure {
+public class TombStructure extends Structure implements Discoverable {
     public static final Identifier ID = CastleTypes.id("mountain_tomb");
     public static final Identifier PIECE_ID = CastleTypes.id("tomb");
     public static final MapCodec<TombStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -53,6 +57,11 @@ public class TombStructure extends Structure {
     }
 
     @Override
+    public boolean isDiscoveryHit(StructurePiece piece, BlockPos hit) {
+        return piece instanceof TombPiece tomb && tomb.buildingBounds().isInside(hit);
+    }
+
+    @Override
     public StructureType<?> type() {
         return TYPE;
     }
@@ -72,7 +81,9 @@ public class TombStructure extends Structure {
         return location.filter(site -> site.entrance().getY() + 12 <= context.heightAccessor().getMaxY())
                 .map(site -> new GenerationStub(site.entrance(), builder -> {
                     var templates = context.structureTemplateManager();
-                    builder.addPiece(new TombPiece(templates, kind, site));
+                    var tomb = new TombPiece(templates, kind, site);
+                    tomb.assignDiscoveryName(DiscoveryNamePool.generate(context, this));
+                    builder.addPiece(tomb);
                     long seed = context.seed() ^ pos.pack() * 0x9E3779B97F4A7C15L;
                     var landing = site.landing();
                     var ground = new TrailSurvey(context, landing.getX(), landing.getZ(), site.outward());

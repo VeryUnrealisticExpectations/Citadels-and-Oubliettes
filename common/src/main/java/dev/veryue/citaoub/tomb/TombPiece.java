@@ -1,5 +1,6 @@
 package dev.veryue.citaoub.tomb;
 
+import dev.veryue.citaoub.discovery.DiscoveryNameHolder;
 import dev.veryue.citaoub.terrain.TerrainPiece;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.ModulePiece;
@@ -27,10 +28,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
-public class TombPiece extends StructurePiece implements TerrainPiece {
+public class TombPiece extends StructurePiece implements TerrainPiece, DiscoveryNameHolder {
     private final TombKind kind;
     private final BlockPos entrance;
     private final StructureTemplate template;
+    private @Nullable String discoveryName;
     private final BlockPos origin;
     private final Rotation turn;
     private final BoundingBox buildingBounds;
@@ -53,6 +55,7 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
 
     public TombPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(TombStructure.PIECE, tag);
+        discoveryName = tag.getString("DiscoveryName").orElse(null);
         kind = TombKind.valueOf(tag.getString("Kind").orElseThrow());
         entrance = new BlockPos(tag.getInt("X").orElseThrow(), tag.getInt("Y").orElseThrow(),
                 tag.getInt("Z").orElseThrow());
@@ -113,7 +116,18 @@ public class TombPiece extends StructurePiece implements TerrainPiece {
     }
 
     @Override
+    public @Nullable String discoveryName() {
+        return discoveryName;
+    }
+
+    @Override
+    public void assignDiscoveryName(String name) {
+        if (discoveryName == null) discoveryName = name;
+    }
+
+    @Override
     public void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+        if (discoveryName != null) tag.putString("DiscoveryName", discoveryName);
         tag.putString("Kind", kind.name());
         tag.putString("Turn", turn.name());
         tag.putInt("X", entrance.getX());

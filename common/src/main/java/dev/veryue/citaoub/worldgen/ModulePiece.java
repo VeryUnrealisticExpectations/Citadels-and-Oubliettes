@@ -1,5 +1,6 @@
 package dev.veryue.citaoub.worldgen;
 
+import dev.veryue.citaoub.discovery.DiscoveryNameHolder;
 import dev.veryue.citaoub.plan.Module;
 import dev.veryue.citaoub.plan.Role;
 import net.minecraft.core.BlockPos;
@@ -24,8 +25,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
-public class ModulePiece extends StructurePiece {
+public class ModulePiece extends StructurePiece implements DiscoveryNameHolder {
     private static final Rotation[] TURNS = Rotation.values();
     private final String name;
     private final String moduleId;
@@ -33,6 +35,7 @@ public class ModulePiece extends StructurePiece {
     private final StructureProcessorList processors;
     private final BlockPos pivot;
     private final StructureTemplate template;
+    private @Nullable String discoveryName;
     private final Rotation turn;
     private final Mirror mirror;
     private final VillagerSpawn villager;
@@ -60,6 +63,7 @@ public class ModulePiece extends StructurePiece {
 
     public ModulePiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(CastleTypes.MODULE, tag);
+        discoveryName = tag.getString("DiscoveryName").orElse(null);
         name = tag.getString("Template").orElseThrow();
         moduleId = tag.getStringOr("Module", name);
         processors = ModuleOptions.read(context.registryAccess(), tag);
@@ -78,7 +82,18 @@ public class ModulePiece extends StructurePiece {
     }
 
     @Override
+    public @Nullable String discoveryName() {
+        return discoveryName;
+    }
+
+    @Override
+    public void assignDiscoveryName(String name) {
+        if (discoveryName == null) discoveryName = name;
+    }
+
+    @Override
     public void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+        if (discoveryName != null) tag.putString("DiscoveryName", discoveryName);
         tag.putString("Template", name);
         if (!name.equals(moduleId)) tag.putString("Module", moduleId);
         if (pathLight) tag.putBoolean("PathLight", true);

@@ -1,5 +1,6 @@
 package dev.veryue.citaoub;
 
+import dev.veryue.citaoub.discovery.DiscoveryNamePool;
 import dev.veryue.citaoub.discovery.StructureDiscovery;
 import dev.veryue.citaoub.dungeon.DungeonDebug;
 import dev.veryue.citaoub.dungeon.DungeonManager;
@@ -45,7 +46,11 @@ public class CitadelsAndOubliettesNeoForge {
             if (event.getEntity() instanceof ServerPlayer player)
                 DungeonManager.get(player.level().getServer()).changedLevel(player, event.getOriginal().level().dimension());
         });
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ModuleLibrary.validate(event.getServer()));
+        var discovery = new StructureDiscovery();
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> {
+            ModuleLibrary.validate(event.getServer());
+            discovery.validate(event.getServer());
+        });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DungeonManager.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             var server = event.getServer();
@@ -60,7 +65,7 @@ public class CitadelsAndOubliettesNeoForge {
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
-            StructureDiscovery.tick(server);
+            discovery.tick(server);
             DungeonManager.get(server).tick(events);
         });
         eventBus.addListener(this::register);
@@ -82,6 +87,7 @@ public class CitadelsAndOubliettesNeoForge {
         event.dataPackRegistry(ModuleDefinition.REGISTRY, ModuleDefinition.CODEC);
         event.dataPackRegistry(Encounter.REGISTRY, Encounter.CODEC);
         event.dataPackRegistry(DungeonLayout.REGISTRY, DungeonLayout.CODEC);
+        event.dataPackRegistry(DiscoveryNamePool.REGISTRY, DiscoveryNamePool.CODEC);
     }
 
     private void register(RegisterEvent event) {
