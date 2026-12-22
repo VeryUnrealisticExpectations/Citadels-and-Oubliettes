@@ -2,6 +2,7 @@ package dev.veryue.citaoub.dungeon;
 
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
@@ -37,6 +39,9 @@ public class DungeonLevel extends ServerLevel {
     private DungeonReturn origin;
     private final Predicate<ServerLevel> restoring;
     private int idle;
+    private DungeonReset failed;
+    private boolean draining;
+    private CompletableFuture<Void> pendingWrites;
     private DungeonShell installing;
     private BlockPos placement;
     private BlockState requested;
@@ -73,8 +78,41 @@ public class DungeonLevel extends ServerLevel {
         }
     }
 
+    public void failGeneration(DungeonReset reset) {
+        failed = reset;
+    }
+
+    public @Nullable DungeonReset failedGeneration() {
+        return failed;
+    }
+
+    public boolean draining() {
+        return draining || pendingWrites != null && !pendingWrites.isDone();
+    }
+
+    public boolean drain() {
+        draining = true;
+        var chunks = getChunkSource();
+        if (pendingWrites != null) {
+            if (!pendingWrites.isDone()) return false;
+            var completed = pendingWrites;
+            pendingWrites = null;
+            completed.join();
+            if (!chunks.chunkMap.hasWork()) return players().isEmpty();
+        }
+        chunks.deactivateTicketsOnClosing();
+        chunks.tick(() -> true, false);
+        // Region writes can outlive the last ticket by seconds on synchronous storage.
+        if (!chunks.chunkMap.hasWork()) {
+            var saved = getDataStorage();
+            saved.computeIfAbsent(TicketStorage.TYPE).setDirty();
+            pendingWrites = CompletableFuture.allOf(chunks.chunkMap.synchronize(false), saved.scheduleSave());
+        }
+        return false;
+    }
+
     public boolean ready() {
-        return entrance != null;
+        return failed == null && entrance != null;
     }
 
     public @Nullable Vec3 recoveryPosition() {
@@ -88,10 +126,13 @@ public class DungeonLevel extends ServerLevel {
     }
 
     public int advanceIdleTime() {
+        draining = false;
         return ++idle;
     }
 
     public void resume() {
+        pendingWrites = null;
+        draining = false;
         idle = 0;
     }
 

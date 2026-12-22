@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -38,6 +39,10 @@ import net.neoforged.neoforge.registries.RegistryBuilder;
 public class CitadelsAndOubliettesNeoForge {
     public CitadelsAndOubliettesNeoForge(IEventBus eventBus) {
         var events = new NeoForgeCustomEvents();
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player)
+                DungeonManager.get(player.level().getServer()).joined(player);
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player)
                 DungeonManager.get(player.level().getServer()).changedLevel(player, event.getFrom());
@@ -55,12 +60,12 @@ public class CitadelsAndOubliettesNeoForge {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             var server = event.getServer();
             DungeonManager.get(server).snapshotRestoration(level -> level.restoringBlockSnapshots);
-            DungeonManager.get(server).levelEvents(level -> {
+            DungeonManager.get(server).start(FMLPaths.CONFIGDIR.get(), level -> {
                 server.markWorldsDirty();
                 NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
             }, level -> {
-                NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
                 server.markWorldsDirty();
+                NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
             });
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {

@@ -6,6 +6,7 @@ import dev.veryue.citaoub.tomb.TombPiece;
 import dev.veryue.citaoub.tomb.TombStructure;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
@@ -44,6 +46,8 @@ public class DungeonManager {
     private final Map<ResourceKey<Level>, ServerLevel> levels;
     private final List<DungeonLevel> active = new ArrayList<>();
     private final Map<UUID, PortalTravel> transitions = new HashMap<>();
+    private final Set<ResourceKey<Level>> failedCloses = new HashSet<>();
+    private long resetInterval;
     private int nextToken;
     private Predicate<ServerLevel> restoring = level -> false;
     private final DungeonData data;
@@ -63,7 +67,10 @@ public class DungeonManager {
         return ((DungeonHost) server).cit_a_oub$dungeons();
     }
 
-    public void levelEvents(Consumer<ServerLevel> loaded, Consumer<ServerLevel> unloading) {
+    public void start(Path configDirectory, Consumer<ServerLevel> loaded, Consumer<ServerLevel> unloading) {
+        resetInterval = 24_000L * DungeonConfig.resetDays(configDirectory);
+        data.migrate(server.overworld().getOverworldClockTime());
+        if (data.isDirty()) server.getDataStorage().scheduleSave();
         this.loaded = loaded;
         this.unloading = unloading;
     }
@@ -100,7 +107,13 @@ public class DungeonManager {
                 if (!level.inside(player.blockPosition()) && player.isAlive()) recover(player, level);
             }
             if (visitors.isEmpty()) {
-                if (level.advanceIdleTime() >= IDLE_TIMEOUT_TICKS && close(level)) active.remove(index);
+                if (level.advanceIdleTime() >= IDLE_TIMEOUT_TICKS || level.failedGeneration() != null) {
+                    try {
+                        if (level.drain()) close(level);
+                    } catch (IOException | RuntimeException failure) {
+                        LOGGER.error("Could not close dungeon {}", level.dimension(), failure);
+                    }
+                }
             } else level.resume();
         }
         if (transitions.isEmpty()) return;
@@ -118,16 +131,18 @@ public class DungeonManager {
                 if (valid && travel.waiting()) continue;
                 try {
                     if (valid && travel.canTravel(player)) {
-                        boolean moved = travel.tomb == null ? leave(player)
-                                : enter(player, travel, events);
-                        if (!moved) unavailable(player);
+                        if (travel.tomb == null) {
+                            if (!leave(player)) unavailable(player);
+                        } else if (!processEntry(player, travel, events)) {
+                            if (!travel.timedOut()) continue;
+                            unavailable(player);
+                        }
                     }
-                } catch (RuntimeException failure) {
+                } catch (IOException | RuntimeException failure) {
                     LOGGER.error("Dungeon travel failed at {} in {}", travel.pos, travel.source, failure);
                     unavailable(player);
-                } finally {
-                    travel.finish(player);
                 }
+                travel.finish(player);
             }
             // A failed attempt stays latched only while the player is in the doorway.
             if (!travel.inside(player)) pending.remove();
@@ -174,25 +189,82 @@ public class DungeonManager {
         if (travel != null && travel.playerId == player.getId()) travel.acknowledge(token);
     }
 
-    private boolean enter(ServerPlayer player, PortalTravel travel, CommonEvents events) {
+    // False keeps the fade pending for one more tick while an empty level drains.
+    private boolean processEntry(ServerPlayer player, PortalTravel travel, CommonEvents events) throws IOException {
         var tomb = travel.tomb;
-        var savedId = data.dungeon(tomb);
-        boolean firstGeneration = savedId == null;
-        var id = firstGeneration ? UUID.randomUUID() : savedId;
+        var previous = data.instance(tomb);
+        long now = server.overworld().getOverworldClockTime();
+        var id = previous == null ? UUID.randomUUID() : previous.id();
         var dimension = key(id);
-        var type = firstGeneration ? DungeonEntryType.FIRST_GENERATION : DungeonEntryType.REPEATED_JOIN;
-        var entry = new DungeonEntry(player, type, tomb, dimension, DungeonEntrance.SPAWN);
+        if (failedCloses.contains(dimension)) throw new IOException("Dungeon close failed " + dimension);
+        var existing = (DungeonLevel) levels.get(dimension);
+        if (existing != null && (existing.failedGeneration() != null || existing.draining())) return false;
+        boolean reset = previous != null && previous.due(now, resetInterval)
+                && (existing == null || existing.players().isEmpty() && !reconnecting(previous));
         var origin = new DungeonReturn(id, travel.center, travel.facing);
-        if (origin.landing(server.overworld()) == null) return false;
+        if (origin.landing(server.overworld()) == null) {
+            unavailable(player);
+            return true;
+        }
+        if (reset && existing != null) {
+            if (!existing.drain()) return false;
+            close(existing);
+        }
+
+        var type = previous == null ? DungeonEntryType.FIRST_GENERATION
+                : reset ? DungeonEntryType.REGENERATION : DungeonEntryType.REPEATED_JOIN;
+        var entry = new DungeonEntry(player, type, tomb, dimension, DungeonEntrance.SPAWN);
         events.enterDungeon(entry);
-        var level = open(dimension);
-        if (firstGeneration) data.register(tomb, id);
-        var room = level.prepare(origin, travel.layout);
-        if (room == null || !teleport(player, level, entry.spawnPosition(), room.yaw(), 22) || player.level() != level) return false;
+        var instance = previous == null || reset ? new DungeonInstance(id, server.overworld().getOverworldClockTime()) : previous;
+        origin = new DungeonReturn(id, origin.position(), origin.rotation(), instance.generatedAt());
+        DungeonReset replacement = null;
+        if (existing == null || reset) {
+            replacement = new DungeonReset(storage.getDimensionPath(dimension), previous);
+            replacement.recover();
+            if (reset) replacement.begin();
+        }
+        DungeonLevel level;
+        DungeonEntrance room;
+        try {
+            level = open(dimension);
+            room = level.prepare(origin, travel.layout);
+            if (room == null) {
+                if (reset || previous == null) throw new IOException("Obstructed new dungeon " + tomb);
+                unavailable(player);
+                return true;
+            }
+            if (reset) replacement.commit(server, level, data, tomb, instance);
+            else if (previous == null) data.register(tomb, instance);
+        } catch (IOException | RuntimeException failure) {
+            if (reset) data.register(tomb, previous);
+            if ((reset || previous == null) && levels.get(dimension) instanceof DungeonLevel failed) {
+                failed.failGeneration(replacement);
+            }
+            throw failure;
+        }
+        if (!teleport(player, level, entry.spawnPosition(), room.yaw(), 22) || player.level() != level) {
+            unavailable(player);
+            return true;
+        }
         if (data.entrance(player.getUUID()) == null) data.remember(player.getUUID(), origin);
         level.resume();
         server.getDataStorage().scheduleSave();
         return true;
+    }
+
+    // PrepareSpawnTask holds a level before the visitor appears in level.players().
+    private boolean reconnecting(DungeonInstance instance) {
+        var connections = server.getConnection().getConnections();
+        synchronized (connections) {
+            for (var connection : connections) {
+                if (connection.getPacketListener() instanceof ServerConfigurationPacketListenerImpl listener) {
+                    var back = data.entrance(listener.getOwner().id());
+                    if (back != null && back.dungeon().equals(instance.id())
+                            && back.generatedAt() == instance.generatedAt()) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private @Nullable PortalTravel entryTravel(ServerPlayer player, BlockPos pos, BlockState state) {
@@ -232,20 +304,23 @@ public class DungeonManager {
         return level;
     }
 
-    private boolean close(ServerLevel level) {
-        var chunks = level.getChunkSource();
-        chunks.deactivateTicketsOnClosing();
-        chunks.tick(() -> true, false);
-        if (chunks.chunkMap.hasWork()) return false;
-        level.save(null, true, false);
-        unloading.accept(level);
-        levels.remove(level.dimension());
+    private void close(DungeonLevel level) throws IOException {
+        active.remove(level);
         try {
+            // ServerLevel.close flushes chunks, saved data and entities after the unload event.
+            unloading.accept(level);
+            levels.remove(level.dimension());
             level.close();
-        } catch (IOException ex) {
-            LOGGER.error("Could not close dungeon {}", level.dimension(), ex);
+        } catch (IOException | RuntimeException failure) {
+            failedCloses.add(level.dimension());
+            throw failure;
         }
-        return true;
+        var failed = level.failedGeneration();
+        if (failed != null) failed.rollback();
+    }
+
+    public void joined(ServerPlayer player) {
+        if (!(player.level() instanceof DungeonLevel)) data.forget(player.getUUID());
     }
 
     public boolean leave(ServerPlayer player) {
@@ -279,8 +354,8 @@ public class DungeonManager {
             data.forget(player);
             return original;
         }
-        if (levels.get(dimension) instanceof DungeonLevel level && level.idleTime() < IDLE_TIMEOUT_TICKS
-                && level.ready()) {
+        if (!failedCloses.contains(dimension) && levels.get(dimension) instanceof DungeonLevel level
+                && level.idleTime() < IDLE_TIMEOUT_TICKS && level.ready() && level.origin() != null && level.origin().generatedAt() == back.generatedAt()) {
             level.resume();
             var pos = original.read("Pos", Vec3.CODEC).orElse(null);
             if (pos != null && level.inside(BlockPos.containing(pos))) return original;
@@ -294,7 +369,6 @@ public class DungeonManager {
                 return safe;
             }
         }
-        data.forget(player);
         var tag = original.copy();
         tag.store("Dimension", Level.RESOURCE_KEY_CODEC, Level.OVERWORLD);
         var landing = back.landing(server.overworld());

@@ -14,29 +14,47 @@ import org.jspecify.annotations.Nullable;
 
 public class DungeonData extends SavedData {
     private static final Codec<DungeonData> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.unboundedMap(Codec.STRING, UUIDUtil.STRING_CODEC).fieldOf("locations").forGetter(d -> d.tombs),
+            Codec.unboundedMap(Codec.STRING, DungeonInstance.CODEC).fieldOf("locations").forGetter(d -> d.tombs),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, DungeonReturn.CODEC).fieldOf("returns").forGetter(d -> d.returns)
     ).apply(i, DungeonData::new));
     public static final SavedDataType<DungeonData> TYPE = new SavedDataType<>(
             CastleTypes.id("dungeons"), DungeonData::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
-    private final Map<String, UUID> tombs;
+    private final Map<String, DungeonInstance> tombs;
     private final Map<UUID, DungeonReturn> returns;
 
     public DungeonData() {
         this(Map.of(), Map.of());
     }
 
-    private DungeonData(Map<String, UUID> tombs, Map<UUID, DungeonReturn> returns) {
+    private DungeonData(Map<String, DungeonInstance> tombs, Map<UUID, DungeonReturn> returns) {
         this.tombs = new HashMap<>(tombs);
         this.returns = new HashMap<>(returns);
     }
 
+    public void migrate(long now) {
+        for (var entry : tombs.entrySet()) {
+            var instance = entry.getValue();
+            if (instance.generatedAt() >= 0) continue;
+            entry.setValue(new DungeonInstance(instance.id(), now));
+            setDirty();
+        }
+    }
+
     public @Nullable UUID dungeon(String tomb) {
+        var instance = tombs.get(tomb);
+        return instance == null ? null : instance.id();
+    }
+
+    public @Nullable DungeonInstance instance(String tomb) {
         return tombs.get(tomb);
     }
 
-    public void register(String tomb, UUID dungeon) {
+    public void register(String tomb, UUID id) {
+        register(tomb, new DungeonInstance(id, -1));
+    }
+
+    public void register(String tomb, DungeonInstance dungeon) {
         tombs.put(tomb, dungeon);
         setDirty();
     }
