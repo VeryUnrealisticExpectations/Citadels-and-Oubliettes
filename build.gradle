@@ -4,3 +4,12 @@ plugins {
     // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
     id 'net.neoforged.moddev' version '2.0.150' apply false
 }
+
+tasks.register('buildJars', Copy) {
+    group = 'build'
+    description = 'Builds the Fabric and NeoForge mod JARs and copies them into builds/.'
+
+    from(project(':fabric').tasks.named('jar').flatMap { it.archiveFile })
+    from(project(':neoforge').tasks.named('jar').flatMap { it.archiveFile })
+    into(layout.projectDirectory.dir('builds'))
+}
