@@ -11,13 +11,18 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-public record DungeonReturn(UUID dungeon, Vec3 position, Vec2 rotation) {
+public record DungeonReturn(UUID dungeon, Vec3 position, Vec2 rotation, long generatedAt) {
     private static final int[] COLUMNS = {0, -1, 1};
     public static final Codec<DungeonReturn> CODEC = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.STRING_CODEC.fieldOf("dungeon").forGetter(DungeonReturn::dungeon),
             Vec3.CODEC.fieldOf("position").forGetter(DungeonReturn::position),
-            Vec2.CODEC.fieldOf("rotation").forGetter(DungeonReturn::rotation)
+            Vec2.CODEC.fieldOf("rotation").forGetter(DungeonReturn::rotation),
+            Codec.LONG.optionalFieldOf("generated_at", -1L).forGetter(DungeonReturn::generatedAt)
     ).apply(i, DungeonReturn::new));
+
+    public DungeonReturn(UUID dungeon, Vec3 position, Vec2 rotation) {
+        this(dungeon, position, rotation, -1);
+    }
 
     public DungeonReturn(UUID dungeon, BlockPos center, Direction facing) {
         this(dungeon, Vec3.atBottomCenterOf(center.relative(facing, 2)), new Vec2(facing.toYRot(), 0));

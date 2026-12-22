@@ -43,7 +43,7 @@ public class DungeonEntrance extends SavedData {
             BlockPos.CODEC.listOf().optionalFieldOf("return_portal", List.of()).forGetter(e -> e.returnPortal),
             BlockPos.CODEC.listOf().optionalFieldOf("exit_portal", List.of()).forGetter(e -> e.exitPortal)
     ).apply(i, DungeonEntrance::new));
-    private static final SavedDataType<DungeonEntrance> TYPE = new SavedDataType<>(CastleTypes.id("entrance"),
+    public static final SavedDataType<DungeonEntrance> TYPE = new SavedDataType<>(CastleTypes.id("entrance"),
             () -> new DungeonEntrance(Optional.empty(), List.of(), Optional.empty(), Direction.NORTH, List.of(), List.of(), List.of()), CODEC,
             DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
@@ -101,6 +101,10 @@ public class DungeonEntrance extends SavedData {
                 new DungeonShell(shell.bounds().moved(0, 0, 0), mode.showsShell() ? shell.cells().clone() : new long[0])).toList());
     }
 
+    public BlockPos exitPosition() {
+        return exitPortal.getFirst();
+    }
+
     public boolean atExit(BlockPos pos) {
         return exitPortal.contains(pos);
     }
@@ -155,7 +159,7 @@ public class DungeonEntrance extends SavedData {
         for (int i = start; i < route.size(); i++) {
             var room = route.get(i);
             dungeon.install(shells.get(i), () -> {
-                room.place(level, random);
+                room.place(level, level.getRandom());
                 for (var decoration : room.module().decorations()) decoration.place(level, room, random);
                 if (room.module().scatter()) layout.scatter().ifPresent(scatter -> scatter.place(level, room, random));
                 room.checkDoors(level, layout.opening());

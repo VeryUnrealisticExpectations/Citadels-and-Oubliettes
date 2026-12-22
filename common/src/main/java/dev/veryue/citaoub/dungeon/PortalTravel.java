@@ -42,7 +42,12 @@ public class PortalTravel {
     }
 
     public boolean waiting() {
-        return ++ticks < 100 && (!ready || ticks < PortalFade.TICKS);
+        ticks++;
+        return !timedOut() && (!ready || ticks < PortalFade.TICKS);
+    }
+
+    public boolean timedOut() {
+        return ticks >= (ready ? 240 : 100);
     }
 
     public boolean canTravel(ServerPlayer player) {

@@ -27,6 +27,8 @@ import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -44,13 +46,16 @@ public class CitadelsAndOubliettesFabric implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(PortalReady.TYPE, PortalReady.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PortalReady.TYPE, (ready, context) -> ready.handle(context.player()));
         var events = new FabricCustomEvents();
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                DungeonManager.get(server).joined(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) ->
                 DungeonManager.get(to.getServer()).changedLevel(player, from.dimension()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) ->
                 DungeonManager.get(player.level().getServer()).changedLevel(player, oldPlayer.level().dimension()));
         ServerLifecycleEvents.SERVER_STARTING.register(ModuleLibrary::validate);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> DungeonManager.registerCommands(dispatcher));
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).levelEvents(
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> DungeonManager.get(server).start(
+                FabricLoader.getInstance().getConfigDir(),
                 level -> ServerLevelEvents.LOAD.invoker().onLevelLoad(server, level),
                 level -> ServerLevelEvents.UNLOAD.invoker().onLevelUnload(server, level)));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
