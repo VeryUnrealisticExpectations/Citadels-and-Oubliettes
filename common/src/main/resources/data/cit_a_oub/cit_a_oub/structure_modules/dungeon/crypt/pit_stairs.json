@@ -1,0 +1,5 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/pit_stairs",
+  "encounter": "cit_a_oub:crypt/patrol"
+}

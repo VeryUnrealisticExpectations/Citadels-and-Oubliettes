@@ -1,0 +1,8 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:jail",
+  "category": "attachment",
+  "courtyard": "outer",
+  "chance": 100,
+  "villager_chance": 1.0
+}

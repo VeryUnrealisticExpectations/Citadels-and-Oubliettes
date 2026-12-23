@@ -14,7 +14,17 @@
       "cit_a_oub:dungeon/crypt/slabs",
       "cit_a_oub:dungeon/crypt/left",
       "cit_a_oub:dungeon/crypt/right",
-      "cit_a_oub:dungeon/crypt/junction"
+      "cit_a_oub:dungeon/crypt/junction",
+      "cit_a_oub:dungeon/crypt/stairs_graves",
+      "cit_a_oub:dungeon/crypt/slabs_graves",
+      "cit_a_oub:dungeon/crypt/pit_stairs",
+      "cit_a_oub:dungeon/crypt/library_enchanting",
+      "cit_a_oub:dungeon/crypt/mausoleum",
+      "cit_a_oub:dungeon/crypt/mausoleum_damaged",
+      "cit_a_oub:dungeon/crypt/mausoleum_left",
+      "cit_a_oub:dungeon/crypt/mausoleum_left_damaged",
+      "cit_a_oub:dungeon/crypt/mausoleum_right",
+      "cit_a_oub:dungeon/crypt/mausoleum_right_damaged"
     ],
     "exit": [
       "cit_a_oub:dungeon/crypt/exit"
@@ -55,6 +65,24 @@
     ],
     "wall_chance": 0.42,
     "edge_chance": 0.17,
-    "open_chance": 0.04
+    "open_chance": 0.04,
+    "piles": [
+      "cit_a_oub:dungeon/crypt/rubble/pile_01",
+      "cit_a_oub:dungeon/crypt/rubble/pile_02",
+      "cit_a_oub:dungeon/crypt/rubble/pile_03",
+      "cit_a_oub:dungeon/crypt/rubble/pile_04",
+      "cit_a_oub:dungeon/crypt/rubble/pile_05",
+      "cit_a_oub:dungeon/crypt/rubble/pile_06",
+      "cit_a_oub:dungeon/crypt/rubble/pile_07",
+      "cit_a_oub:dungeon/crypt/rubble/pile_08",
+      "cit_a_oub:dungeon/crypt/rubble/pile_09",
+      "cit_a_oub:dungeon/crypt/rubble/pile_10",
+      "cit_a_oub:dungeon/crypt/rubble/pile_11",
+      "cit_a_oub:dungeon/crypt/rubble/pile_12",
+      "cit_a_oub:dungeon/crypt/rubble/pile_13",
+      "cit_a_oub:dungeon/crypt/rubble/pile_14",
+      "cit_a_oub:dungeon/crypt/rubble/pile_15"
+    ],
+    "pile_chance": 0.2
   }
 }

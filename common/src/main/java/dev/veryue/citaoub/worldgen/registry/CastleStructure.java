@@ -113,8 +113,9 @@ public class CastleStructure extends Structure implements Discoverable {
         if (minimum > rules.maxSize()) return Optional.empty();
         int size = random.nextInt(minimum, rules.maxSize() + 1);
         int rise = random.nextInt(rules.minRise(), rules.maxRise() + 1);
+        var wing = planner.outerWing(seed, x, z, rules.weights());
         for (int attempt = 0; attempt < 4; attempt++) {
-            var plan = planner.plan(seed, x, z, size, rise, rules.weights(), minimum, rules.hasKeep(), rules.lampSpacing());
+            var plan = planner.plan(seed, x, z, size, rise, rules.weights(), minimum, rules.hasKeep(), rules.lampSpacing(), wing);
             if (plan.isPresent()) return plan;
             size = random.nextInt(minimum, rules.maxSize() + 1);
             seed = random.nextLong();

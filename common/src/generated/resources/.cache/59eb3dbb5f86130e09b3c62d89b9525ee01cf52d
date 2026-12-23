@@ -1,9 +1,19 @@
-// 26.1.2	2026-12-23T10:00:44.8810769	Loot Tables
+// 26.1.2	2026-12-23T11:41:56.9908926	Loot Tables
 eeff3a1e693f692b004dae72ec30015afdd4661c data/cit_a_oub/loot_table/chests/bakery.json
 cee3a722cb955b279699c10e43348f19907e92dd data/cit_a_oub/loot_table/chests/blacksmith.json
 f56aaf169d075b45315cb0a420842ca8ee2a6d36 data/cit_a_oub/loot_table/chests/cliff_crypt.json
 b8c778f83deec48949b162c2f0cdc66a3fcbabec data/cit_a_oub/loot_table/chests/crypt_barrel.json
+38324b95d9dd496c59f7c695e0153c01df257b40 data/cit_a_oub/loot_table/chests/crypt_enchanting.json
 debbf9a302264798a53ab443b1c2f20ce1612165 data/cit_a_oub/loot_table/chests/crypt_treasury.json
+9d013e3e539fdcc7f679279790f48d91b5a2f546 data/cit_a_oub/loot_table/chests/keep_bullion.json
+dd525fcad422fb4a8e82650fd5a3e380b7ac2b02 data/cit_a_oub/loot_table/chests/keep_gems.json
+659b1609a9824014a1234a5781ee9037be6320e0 data/cit_a_oub/loot_table/chests/keep_jewels.json
+f2ff8d7a13bedb4d8ce6b9546a70e84e6fd25460 data/cit_a_oub/loot_table/chests/keep_plate.json
+f0e2ba6e1d8b0da81fba66f9cade865a35b3ad0b data/cit_a_oub/loot_table/chests/kitchen_fish.json
+3da57557b618687ab04c633828fcce7bde2b75ae data/cit_a_oub/loot_table/chests/kitchen_grain.json
+a8e1c4c0f5a9e801a5c43dd8c7aca65b6b23b457 data/cit_a_oub/loot_table/chests/kitchen_meat.json
+1f5056bb7153efdc2fde1a80cec26f3e1d6c2e08 data/cit_a_oub/loot_table/chests/kitchen_sweets.json
+d9418343cea0e6d7efec0e64d2c9afcd537290e3 data/cit_a_oub/loot_table/chests/kitchen_vegetables.json
 f0339fb690166f6cbb24f71665979b7bdb82877c data/cit_a_oub/loot_table/chests/library.json
 7ce06d2915d109c1d94fe135fc48954884ecae64 data/cit_a_oub/loot_table/chests/market_cloth.json
 ad165e7a9828c78b58dc7596ac6e22c0564c4971 data/cit_a_oub/loot_table/chests/market_fish.json

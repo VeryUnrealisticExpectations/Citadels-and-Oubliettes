@@ -1,0 +1,6 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/library_enchanting",
+  "encounter": "cit_a_oub:crypt/librarian",
+  "scatter": true
+}

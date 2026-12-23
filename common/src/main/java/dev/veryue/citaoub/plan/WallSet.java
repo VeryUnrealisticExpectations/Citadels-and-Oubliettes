@@ -35,6 +35,7 @@ public class WallSet {
         }
         for (var rule : curves) requireCompatible(rule, 2 * rule.primary().span());
         if (!inner) {
+            for (var rule : roster.choices(Role.ATTACHMENT)) requireCompatible(rule, rule.primary().span());
             for (var rule : roster.choices(Role.TOWER)) requireCompatible(rule, rule.primary().span());
             for (var rule : roster.choices(Role.GATE)) requireCompatible(rule, rule.primary().span());
         }

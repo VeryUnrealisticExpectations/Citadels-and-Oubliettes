@@ -1,0 +1,37 @@
+{
+  "pools": {
+    "minecraft:easy": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "minecraft:normal": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "minecraft:hard": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}

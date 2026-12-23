@@ -2,9 +2,11 @@ package dev.veryue.citaoub.dungeon;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -19,20 +21,24 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 
 public record FloorScatter(TagKey<Block> floor, List<Identifier> templates, float wallChance,
-                           float edgeChance, float openChance) {
+                           float edgeChance, float openChance, List<Identifier> piles, float pileChance) {
+    private static final Identifier RUBBLE = CastleTypes.id("rubble/");
     private static final Codec<Float> PROBABILITY = Codec.floatRange(0, 1);
     public static final Codec<FloorScatter> CODEC = RecordCodecBuilder.create(i -> i.group(
             TagKey.hashedCodec(Registries.BLOCK).fieldOf("floor").forGetter(FloorScatter::floor),
             Identifier.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("templates").forGetter(FloorScatter::templates),
             PROBABILITY.fieldOf("wall_chance").forGetter(FloorScatter::wallChance),
             PROBABILITY.fieldOf("edge_chance").forGetter(FloorScatter::edgeChance),
-            PROBABILITY.fieldOf("open_chance").forGetter(FloorScatter::openChance)
+            PROBABILITY.fieldOf("open_chance").forGetter(FloorScatter::openChance),
+            Identifier.CODEC.listOf().optionalFieldOf("piles", List.of()).forGetter(FloorScatter::piles),
+            PROBABILITY.optionalFieldOf("pile_chance", 0f).forGetter(FloorScatter::pileChance)
     ).apply(i, FloorScatter::new));
 
     public void place(ServerLevel level, DungeonRoom room, RandomSource random) {
-        var piles = templates.stream().map(id -> RoomDecoration.load(level, id)).toList();
+        var fragments = templates.stream().map(id -> RoomDecoration.load(level, id)).toList();
         var reserved = new HashSet<BlockPos>();
         for (var marker : room.markers()) reserved.add(marker.info().pos());
+        if (!piles.isEmpty()) placePiles(level, room, random, reserved);
         var bounds = room.bounds();
         var available = new HashSet<BlockPos>();
         var chosen = new ArrayList<BlockPos>();
@@ -51,7 +57,7 @@ public record FloorScatter(TagKey<Block> floor, List<Identifier> templates, floa
         }
 
         for (var pos : chosen) {
-            var pile = piles.get(random.nextInt(piles.size()));
+            var pile = fragments.get(random.nextInt(fragments.size()));
             var rotation = Rotation.getRandom(random);
             var footprint = pile.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), pos);
             if (footprint.getYSpan() != 1) throw new IllegalArgumentException("Expected a single layer of floor debris");
@@ -59,6 +65,23 @@ public record FloorScatter(TagKey<Block> floor, List<Identifier> templates, floa
             if (!BlockPos.betweenClosedStream(footprint).allMatch(available::contains)) continue;
             BlockPos.betweenClosedStream(footprint).forEach(available::remove);
             RoomDecoration.place(level, pile, pos, rotation, random);
+        }
+    }
+
+    private void placePiles(ServerLevel level, DungeonRoom room, RandomSource random, Set<BlockPos> reserved) {
+        for (var marker : room.markers()) {
+            var name = marker.name();
+            if (!name.getNamespace().equals(RUBBLE.getNamespace()) || !name.getPath().startsWith(RUBBLE.getPath())
+                    || random.nextFloat() >= pileChance) continue;
+            var origin = marker.info().pos();
+            var pile = RoomDecoration.load(level, piles.get(random.nextInt(piles.size())));
+            // The marker is the local minimum corner. Rotate the entire footprint with the room.
+            var box = pile.getBoundingBox(new StructurePlaceSettings().setRotation(room.rotation()), origin);
+            if (BlockPos.betweenClosedStream(box).anyMatch(pos -> !room.bounds().isInside(pos)
+                    || !level.isEmptyBlock(pos) || (!pos.equals(origin) && reserved.contains(pos))
+                    || (pos.getY() == box.minY() && !level.getBlockState(pos.below()).is(floor)))) continue;
+            BlockPos.betweenClosedStream(box).map(BlockPos::immutable).forEach(reserved::add);
+            RoomDecoration.place(level, pile, origin, room.rotation(), random);
         }
     }
 

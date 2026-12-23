@@ -34,22 +34,47 @@ public class CastleChestLoot implements LootTableSubProvider {
                         .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))));
     }
 
-    private void stall(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output, String product, Item... goods) {
-        var stock = LootPool.lootPool().setRolls(UniformGenerator.between(2, 4))
+    private void stock(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output, String path, int maxRolls, Item... goods) {
+        var stock = LootPool.lootPool().setRolls(UniformGenerator.between(2, maxRolls))
                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 3)));
         for (var item : goods) stock.add(LootItem.lootTableItem(item));
-        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/market_" + product)),
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/" + path)),
                 LootTable.lootTable().withPool(stock));
     }
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
-        stall(output, "produce", Items.CARROT, Items.POTATO, Items.BEETROOT, Items.MELON_SLICE, Items.APPLE);
-        stall(output, "fish", Items.COD, Items.SALMON, Items.DRIED_KELP, Items.KELP);
-        stall(output, "grain", Items.WHEAT, Items.WHEAT_SEEDS, Items.BREAD, Items.COOKIE);
-        stall(output, "paper", Items.PAPER, Items.SUGAR_CANE, Items.FEATHER, Items.INK_SAC);
-        stall(output, "cloth", Items.STRING, Items.WHITE_WOOL, Items.PURPLE_CARPET, Items.RED_DYE);
-        stall(output, "stone", Items.COBBLESTONE, Items.STONE, Items.ANDESITE, Items.GRAVEL, Items.BRICK);
+        stock(output, "market_produce", 4, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.MELON_SLICE, Items.APPLE);
+        stock(output, "market_fish", 4, Items.COD, Items.SALMON, Items.DRIED_KELP, Items.KELP);
+        stock(output, "market_grain", 4, Items.WHEAT, Items.WHEAT_SEEDS, Items.BREAD, Items.COOKIE);
+        stock(output, "market_paper", 4, Items.PAPER, Items.SUGAR_CANE, Items.FEATHER, Items.INK_SAC);
+        stock(output, "market_cloth", 4, Items.STRING, Items.WHITE_WOOL, Items.PURPLE_CARPET, Items.RED_DYE);
+        stock(output, "market_stone", 4, Items.COBBLESTONE, Items.STONE, Items.ANDESITE, Items.GRAVEL, Items.BRICK);
+
+        stock(output, "kitchen_grain", 3, Items.BREAD, Items.WHEAT);
+        stock(output, "kitchen_vegetables", 3, Items.CARROT, Items.POTATO, Items.BEETROOT);
+        stock(output, "kitchen_sweets", 3, Items.PUMPKIN_PIE, Items.APPLE, Items.SWEET_BERRIES);
+        stock(output, "kitchen_meat", 3, Items.COOKED_CHICKEN, Items.COOKED_MUTTON);
+        stock(output, "kitchen_fish", 3, Items.COD, Items.SALMON);
+
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/keep_bullion")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.GOLD_INGOT, 3, 6))
+                        .withPool(treasure(Items.GOLD_NUGGET, 4, 12)));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/keep_gems")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.AMETHYST_SHARD, 3, 8))
+                        .withPool(treasure(Items.DIAMOND, 1, 2)
+                                .when(LootItemRandomChanceCondition.randomChance(0.45F))));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/keep_jewels")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.EMERALD, 2, 5))
+                        .withPool(treasure(Items.LAPIS_LAZULI, 4, 10)));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/keep_plate")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.GOLD_INGOT, 1, 3))
+                        .withPool(treasure(Items.GOLDEN_APPLE, 1, 1)
+                                .when(LootItemRandomChanceCondition.randomChance(0.25F))));
 
         var junk = LootPool.lootPool()
                 .when(LootItemRandomChanceCondition.randomChance(0.25F))
@@ -66,6 +91,11 @@ public class CastleChestLoot implements LootTableSubProvider {
                         .when(LootItemRandomChanceCondition.randomChance(0.08F)));
         output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_barrel")),
                 LootTable.lootTable().withPool(junk));
+
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_enchanting")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.BOOK, 1, 5))
+                        .withPool(treasure(Items.LAPIS_LAZULI, 1, 15)));
 
         var treasury = LootTable.lootTable()
                 .withPool(treasure(Items.IRON_INGOT, 6, 12))

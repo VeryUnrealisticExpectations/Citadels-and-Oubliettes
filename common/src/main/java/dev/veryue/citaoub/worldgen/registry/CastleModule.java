@@ -75,7 +75,8 @@ public record CastleModule(Identifier template, Role category, String courtyard,
                 || category != Role.REAR_CORNER && category != Role.ATTACHMENT && (part.minWidth() != 0 || part.minDepth() != 0))
             return DataResult.error(() -> template + " invalid attachment settings");
         boolean allowed = switch (category) {
-            case LANDING, KEEP, CLOSER, REAR_CORNER, ATTACHMENT -> courtyard.equals("inner");
+            case LANDING, KEEP, CLOSER, REAR_CORNER -> courtyard.equals("inner");
+            case ATTACHMENT -> !courtyard.equals("both");
             case TOWER, MARKET -> courtyard.equals("outer");
             default -> true;
         };

@@ -48,6 +48,21 @@ public class CastlePlanner {
 
     public Optional<Plan> plan(long worldSeed, int centerX, int centerZ, int size, int rise,
                                Map<String, Integer> weights, int minimum, boolean hasKeep, int lampSpacing) {
+        return plan(worldSeed, centerX, centerZ, size, rise, weights, minimum, hasKeep, lampSpacing,
+                outerWing(worldSeed, centerX, centerZ, weights));
+    }
+
+    // Keep the outer attachment draw independent of the number of layout and size retries.
+    public ModuleRule outerWing(long worldSeed, int centerX, int centerZ, Map<String, Integer> weights) {
+        var random = new SplittableRandom(worldSeed ^ 0x4F5554455257494EL
+                ^ (centerX * 0x9E3779B97F4A7C15L) ^ (centerZ * 0xD1B54A32D192ED03L));
+        var wing = lowerCourt.pick(Role.ATTACHMENT, random);
+        return wing != null && random.nextInt(100) < wing.chance(weights) ? wing : null;
+    }
+
+    public Optional<Plan> plan(long worldSeed, int centerX, int centerZ, int size, int rise,
+                               Map<String, Integer> weights, int minimum, boolean hasKeep, int lampSpacing,
+                               ModuleRule wing) {
         if (lampSpacing < 0 || lampSpacing > 64) throw new IllegalArgumentException("Invalid lamp spacing");
         if (hasKeep && inner == null || minimum < 120 || size < minimum || size > 240 || rise < 1 || rise > 8) return Optional.empty();
         int minSpan = minimumSpan(minimum);
@@ -62,7 +77,7 @@ public class CastlePlanner {
         if (site == null) site = new Plots(templates, lowerCourt, upperCourt);
         try {
             for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-                var plan = generate(site, random.split(), turn, size, rise, weights, minSpan, lampSpacing);
+                var plan = generate(site, random.split(), turn, size, rise, weights, minSpan, lampSpacing, wing);
                 if (plan != null) return Optional.of(plan);
             }
             return Optional.empty();
@@ -81,7 +96,7 @@ public class CastlePlanner {
     }
 
     private Plan generate(Plots site, SplittableRandom random, int turn, int size, int rise,
-                                 Map<String, Integer> weights, int minSpan, int lampSpacing) {
+                                 Map<String, Integer> weights, int minSpan, int lampSpacing, ModuleRule wing) {
         var outer = this.outer.select(random, minSpan, size);
         if (outer == null) return null;
         int step = outer.step;
@@ -126,7 +141,11 @@ public class CastlePlanner {
         if (random.nextBoolean() && w - iw >= 56) rightBend = outer.inwardBend();
         int rearBend = outer.bend(random, (size - d) / 2 + 5);
         boolean rearTower = upper == null || upper.back() - lower.back() >= 16;
-        if (!lower.place(random, modules, leftBend, rightBend, rearBend, rearTower, null, null, null)
+        if (wing != null && !wing.part().fits(w, d)) return null;
+        boolean westWing = wing != null && (wing.part().side().equals("west")
+                || wing.part().side().equals("either") && random.nextBoolean());
+        if (!lower.place(random, modules, leftBend, rightBend, rearBend, rearTower, null,
+                westWing ? wing : null, westWing ? null : wing)
                 || !site.fill(lower,0)) return null;
         if (!site.outerGate(lower)) return null;
         if (upper != null) {

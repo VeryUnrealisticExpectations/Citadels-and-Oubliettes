@@ -47,8 +47,20 @@ public record Ring(int west, int east, int front, int back, int gate, int level,
                     && run.add(east, back + end + 1, 1, depth - end + r, -rightBend, eastWing == null ? null : eastWing.primary())
                     && run.add(west + r + 1, back, 0, rear, -rearBend, null);
         }
-        return run.outer(west, front - r - 1, 3, depth, -leftBend, sideTower)
-                && run.outer(east, back + r + 1, 1, depth, -rightBend, sideTower)
+        // Reserve the bay by the front corner before fitting curves and towers. The wing faces into the court.
+        int westSpan = westWing == null ? 0 : westWing.primary().span();
+        int eastSpan = eastWing == null ? 0 : eastWing.primary().span();
+        if (westWing != null && !run.add(west, front - r - westSpan, 1, westSpan, 0, westWing.primary())) return false;
+        if (eastWing != null) {
+            // The east corner opens north. Leave a straight section for the approach to its door.
+            int gap = 1;
+            while (gap <= depth - eastSpan && (!walls.fits(gap) || !walls.fits(depth - eastSpan - gap))) gap++;
+            if (gap > depth - eastSpan || !run.add(east, front - r - 1, 3, gap, 0, null)
+                    || !run.add(east, front - r - 1 - gap, 3, eastSpan, 0, eastWing.primary())) return false;
+            eastSpan += gap;
+        }
+        return run.outer(west, front - r - 1 - westSpan, 3, depth - westSpan, -leftBend, sideTower)
+                && run.outer(east, back + r + 1, 1, depth - eastSpan, -rightBend, sideTower)
                 && run.outer(west + r + 1, back, 0, rear, -rearBend, rearTower);
     }
 }
