@@ -6,7 +6,10 @@
         "mobs": [
           {
             "type": "minecraft:zombie",
-            "count": 20
+            "count": 20,
+            "attributes": {
+              "minecraft:follow_range": 64.0
+            }
           }
         ]
       }
@@ -23,6 +26,9 @@
               "chest": "minecraft:leather_chestplate",
               "legs": "minecraft:leather_leggings",
               "feet": "minecraft:leather_boots"
+            },
+            "attributes": {
+              "minecraft:follow_range": 64.0
             }
           }
         ]
@@ -41,6 +47,9 @@
               "legs": "minecraft:iron_leggings",
               "feet": "minecraft:iron_boots",
               "mainhand": "minecraft:iron_sword"
+            },
+            "attributes": {
+              "minecraft:follow_range": 64.0
             }
           }
         ]

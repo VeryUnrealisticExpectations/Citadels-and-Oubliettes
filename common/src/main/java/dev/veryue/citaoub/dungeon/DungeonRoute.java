@@ -119,7 +119,7 @@ public class DungeonRoute {
             }
             var choice = choices.remove(pick);
             weight -= weight(choice.getValue());
-            var room = DungeonRoom.align(level, choice.getKey(), choice.getValue(), door);
+            var room = DungeonRoom.align(level, choice.getKey(), choice.getValue(), door, random);
             if (room.bounds().minY() < level.getMinY() || room.bounds().maxY() > level.getMaxY()) continue;
             if (rooms.stream().anyMatch(prior -> prior.bounds().intersects(room.bounds()))) continue;
             rooms.add(room);

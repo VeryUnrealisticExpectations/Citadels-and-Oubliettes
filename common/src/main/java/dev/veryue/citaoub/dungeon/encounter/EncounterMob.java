@@ -14,13 +14,15 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.monster.zombie.Drowned;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public record EncounterMob(EntityType<?> type, int count, Map<EquipmentSlot, Item> equipment) {
+public record EncounterMob(EntityType<?> type, int count, Map<EquipmentSlot, Item> equipment,
+                           Map<Holder<Attribute>, Double> attributes) {
     private static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     private static final Codec<EquipmentSlot> SLOT = EquipmentSlot.CODEC.validate(slot -> SLOTS.contains(slot)
@@ -34,7 +36,9 @@ public record EncounterMob(EntityType<?> type, int count, Map<EquipmentSlot, Ite
             TYPE.fieldOf("type").forGetter(EncounterMob::type),
             ExtraCodecs.POSITIVE_INT.fieldOf("count").forGetter(EncounterMob::count),
             Codec.unboundedMap(SLOT, ITEM).optionalFieldOf("equipment", Map.of())
-                    .forGetter(EncounterMob::equipment)
+                    .forGetter(EncounterMob::equipment),
+            Codec.unboundedMap(Attribute.CODEC, Codec.DOUBLE).optionalFieldOf("attributes", Map.of())
+                    .forGetter(EncounterMob::attributes)
     ).apply(i, EncounterMob::new));
 
     public Mob create(ServerLevel level, BlockPos pos) {
@@ -45,6 +49,11 @@ public record EncounterMob(EntityType<?> type, int count, Map<EquipmentSlot, Ite
         var group = mob instanceof Zombie ? new Zombie.ZombieGroupData(false, false) : null;
         var reason = mob instanceof Drowned ? EntitySpawnReason.EVENT : EntitySpawnReason.STRUCTURE;
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), reason, group);
+        attributes.forEach((attribute, value) -> {
+            var instance = mob.getAttribute(attribute);
+            if (instance == null) throw new IllegalArgumentException(type + " has no attribute " + attribute);
+            instance.setBaseValue(value);
+        });
         mob.ejectPassengers();
         mob.setPersistenceRequired();
         for (var slot : SLOTS) {

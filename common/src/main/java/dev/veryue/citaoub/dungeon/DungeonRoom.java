@@ -19,22 +19,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.JigsawBlockInfo;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import org.jspecify.annotations.Nullable;
 
-public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate template, BlockPos origin,
-                        Rotation rotation, BoundingBox bounds, List<JigsawBlockInfo> markers) {
+public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> pieces,
+                          BoundingBox bounds, List<JigsawBlockInfo> markers) {
     private static final Identifier MOB = CastleTypes.id("mob_spawn/");
     private static final Identifier CONNECTION = CastleTypes.id("connection/");
     private static final Identifier RUBBLE = CastleTypes.id("rubble/");
 
     public static DungeonRoom align(ServerLevel level, Identifier id, DungeonModule module,
-                                    @Nullable StructureBlockInfo previousDoor) {
+                                    @Nullable StructureBlockInfo previousDoor, RandomSource random) {
         var template = level.getServer().getStructureManager().get(module.template())
                 .orElseThrow(() -> new IllegalStateException("Missing " + module.template() + " for " + id));
         var local = template.getJigsaws(BlockPos.ZERO, Rotation.NONE);
@@ -45,15 +43,51 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
             anchor = find(local, "player_spawn", id);
         } else {
             anchor = find(local, "connection/in", id);
-            var incoming = JigsawBlock.getFrontFacing(anchor.state());
             var outward = JigsawBlock.getFrontFacing(previousDoor.state());
             target = previousDoor.pos().relative(outward);
-            rotation = Arrays.stream(Rotation.values()).filter(r -> r.rotate(incoming) == outward.getOpposite())
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException("Misaligned door in " + id));
+            rotation = alignFacing(anchor, previousDoor);
         }
         var origin = target.subtract(anchor.pos().rotate(rotation));
-        var bounds = template.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), origin);
-        return new DungeonRoom(id, module, template, origin, rotation, bounds, template.getJigsaws(origin, rotation));
+        return assemble(level, id, module, new RoomPiece(template, origin, rotation), random);
+    }
+
+    public static DungeonRoom assemble(ServerLevel level, Identifier id, DungeonModule module,
+                                       RoomPiece base, RandomSource random) {
+        var markers = base.template().getJigsaws(base.origin(), base.rotation());
+        if (module.sockets().isEmpty()) return new DungeonRoom(id, module, List.of(base), base.bounds(), markers);
+        var pieces = new ArrayList<RoomPiece>();
+        pieces.add(base);
+        var usedFloors = new HashSet<String>();
+        for (var socket : module.sockets()) {
+            socket.select(markers, usedFloors, random, (asset, site) -> {
+                var child = RoomDecoration.load(level, asset);
+                var anchor = find(child.getJigsaws(BlockPos.ZERO, Rotation.NONE), "anchor", asset);
+                var turn = alignFacing(anchor, site);
+                // These pieces replace the wall at the socket, unlike adjacent route doors.
+                pieces.add(new RoomPiece(child, site.pos().subtract(anchor.pos().rotate(turn)), turn));
+            });
+        }
+        var bounds = BoundingBox.encapsulatingBoxes(pieces.stream().map(RoomPiece::bounds).toList()).orElseThrow();
+        return new DungeonRoom(id, module, List.copyOf(pieces), bounds, markers);
+    }
+
+    private static Rotation alignFacing(StructureBlockInfo anchor, StructureBlockInfo site) {
+        var incoming = JigsawBlock.getFrontFacing(anchor.state());
+        var outward = JigsawBlock.getFrontFacing(site.state());
+        return Arrays.stream(Rotation.values()).filter(r -> r.rotate(incoming) == outward.getOpposite())
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Misaligned jigsaw at " + site.pos()));
+    }
+
+    public StructureTemplate template() {
+        return pieces.getFirst().template();
+    }
+
+    public BlockPos origin() {
+        return pieces.getFirst().origin();
+    }
+
+    public Rotation rotation() {
+        return pieces.getFirst().rotation();
     }
 
     private static StructureBlockInfo find(List<JigsawBlockInfo> markers, String path, Identifier id) {
@@ -117,8 +151,9 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
     }
 
     public List<BlockPos> blocks(Block block) {
-        return template.filterBlocks(origin, new StructurePlaceSettings().setRotation(rotation), block)
-                .stream().map(StructureBlockInfo::pos).toList();
+        return pieces.stream().flatMap(piece -> piece.template().filterBlocks(piece.origin(),
+                new StructurePlaceSettings().setRotation(piece.rotation()), block).stream())
+                .map(StructureBlockInfo::pos).toList();
     }
 
     public void checkVacant(ServerLevel level) {
@@ -134,11 +169,7 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
         for (int x = bounds.minX() >> 4; x <= bounds.maxX() >> 4; x++) {
             for (int z = bounds.minZ() >> 4; z <= bounds.maxZ() >> 4; z++) level.getChunk(x, z);
         }
-        var settings = new StructurePlaceSettings().setRotation(rotation).setIgnoreEntities(true).setKnownShape(true)
-                .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).addProcessor(JigsawReplacementProcessor.INSTANCE);
-        if (!template.placeInWorld(level, origin, origin, settings, random, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
-            throw new IllegalStateException("Failed to place " + module.template());
-        }
+        for (var piece : pieces) piece.place(level, random);
     }
 
     public Optional<EncounterParty> roll(ServerLevel level, Optional<Identifier> pool, RandomSource random) {

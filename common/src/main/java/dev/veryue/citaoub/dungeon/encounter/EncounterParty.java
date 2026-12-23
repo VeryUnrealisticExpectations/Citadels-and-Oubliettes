@@ -3,6 +3,8 @@ package dev.veryue.citaoub.dungeon.encounter;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +23,7 @@ public record EncounterParty(List<EncounterMob> mobs) {
         if (mobs.isEmpty()) return;
         var remaining = new ArrayList<>(markers);
         Util.shuffle(remaining, level.getRandom());
+        interleaveFloors(remaining);
         var placed = new ArrayList<Mob>();
         for (var member : mobs) {
             for (int i = 0; i < member.count(); i++) {
@@ -34,6 +37,19 @@ public record EncounterParty(List<EncounterMob> mobs) {
                 LOGGER.warn("Failed to add {} in module {} encounter {}", mob.getType(), module, encounter);
             }
         }
+    }
+
+    private static void interleaveFloors(List<BlockPos> markers) {
+        var floors = new LinkedHashMap<Integer, List<BlockPos>>();
+        for (var pos : markers) floors.computeIfAbsent(pos.getY(), y -> new ArrayList<>()).add(pos);
+        if (floors.size() <= 1 || floors.size() == markers.size()) return;
+        markers.clear();
+        while (!floors.isEmpty()) {
+            for (var floor : floors.values()) markers.add(floor.removeLast());
+            floors.values().removeIf(List::isEmpty);
+        }
+        // Placement consumes the last site first.
+        Collections.reverse(markers);
     }
 
     private boolean place(ServerLevel level, EncounterMob member, List<BlockPos> remaining, List<Mob> placed) {

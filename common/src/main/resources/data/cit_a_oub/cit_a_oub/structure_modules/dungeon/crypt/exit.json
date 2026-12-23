@@ -3,6 +3,17 @@
   "template": "cit_a_oub:dungeon/crypt/exit",
   "max_per_dungeon": 1,
   "encounter": "cit_a_oub:crypt/general",
+  "sockets": [
+    {
+      "name": "portal",
+      "template": "cit_a_oub:dungeon/crypt/exit/portal"
+    },
+    {
+      "name": "treasury",
+      "template": "cit_a_oub:dungeon/crypt/exit/treasury",
+      "fallback": "cit_a_oub:dungeon/crypt/exit/wall"
+    }
+  ],
   "decorations": [
     {
       "template": "cit_a_oub:dungeon/crypt/rubble/fall_west",
