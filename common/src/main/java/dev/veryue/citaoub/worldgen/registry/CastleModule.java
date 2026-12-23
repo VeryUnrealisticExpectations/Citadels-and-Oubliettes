@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.citaoub.plan.PartSettings;
 import dev.veryue.citaoub.plan.Role;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -25,7 +26,8 @@ public record CastleModule(Identifier template, Role category, String courtyard,
                                boolean countsTowardMinimum, Optional<Float> villagerChance,
                                Optional<HolderSet<Structure>> structures,
                                Optional<Holder<StructureProcessorList>> processors,
-                               Optional<Holder<StructureTemplatePool>> fallback, PartSettings part) implements ModuleDefinition {
+                               Optional<Holder<StructureTemplatePool>> fallback, List<Identifier> stallVariants,
+                               PartSettings part) implements ModuleDefinition {
     private static final Codec<Role> ROLE = Codec.STRING.comapFlatMap(name ->
             Arrays.stream(Role.values()).filter(role -> role.key().equals(name)).findFirst()
                     .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown module category " + name)),
@@ -45,6 +47,7 @@ public record CastleModule(Identifier template, Role category, String courtyard,
             RegistryCodecs.homogeneousList(Registries.STRUCTURE).optionalFieldOf("structures").forGetter(CastleModule::structures),
             StructureProcessorType.LIST_CODEC.optionalFieldOf("processors").forGetter(CastleModule::processors),
             StructureTemplatePool.CODEC.optionalFieldOf("fallback").forGetter(CastleModule::fallback),
+            Identifier.CODEC.listOf().optionalFieldOf("stall_variants", List.of()).forGetter(CastleModule::stallVariants),
             RecordCodecBuilder.<PartSettings>mapCodec(p -> p.group(
                     Codec.intRange(1, 10000).optionalFieldOf("weight", 1).forGetter(PartSettings::weight),
                     Codec.STRING.optionalFieldOf("side", "either").forGetter(PartSettings::side),
@@ -65,6 +68,8 @@ public record CastleModule(Identifier template, Role category, String courtyard,
             return DataResult.error(() -> template + " only freestanding buildings take fallback, clearance or max_count");
         if (category.ordinary() && part.weight() != 1)
             return DataResult.error(() -> template + " use chance for a freestanding building");
+        if (!stallVariants.isEmpty() && category != Role.MARKET)
+            return DataResult.error(() -> template + " only markets take stall_variants");
         if (!Set.of("west", "east", "either").contains(part.side()) || category != Role.ATTACHMENT && !part.side().equals("either")
                 || category != Role.REAR_CORNER && part.keepOffset() != 0
                 || category != Role.REAR_CORNER && category != Role.ATTACHMENT && (part.minWidth() != 0 || part.minDepth() != 0))

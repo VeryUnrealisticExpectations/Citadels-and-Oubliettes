@@ -1,6 +1,9 @@
 package dev.veryue.citaoub.plan;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 
@@ -10,12 +13,14 @@ public class Bailey {
     private final SplittableRandom random;
     private final Map<String, Integer> weights;
     private final int radius;
+    private final int minimumStalls;
 
     public Bailey(Plots site, SplittableRandom random, Map<String, Integer> weights, int size) {
         this.site = site;
         this.random = random;
         this.weights = weights;
         radius = size / 2;
+        minimumStalls = size >= 210 ? 11 : size >= CastlePlanner.KEEP_MIN_SIZE ? 9 : size >= 140 ? 7 : 5;
     }
 
     public boolean populate(Ring lower, Ring upper, Roster outer, Roster inner) {
@@ -23,20 +28,7 @@ public class Bailey {
         int area = site.area(0);
         businesses(outer, 0, false);
         var market = outer.pick(Role.MARKET, random);
-        int chance = market == null ? 0 : market.chance(weights);
-        int markets = market == null ? 0 : 1 + area / 15000;
-        boolean hasMarket = false;
-        for (int district = 0; district < markets; district++) {
-            int pairs = 0;
-            for (int i = 0; i < 3 + area / (3200 * markets); i++) {
-                if (random.nextInt(100) < chance) pairs++;
-            }
-            if (pairs > 0) {
-                hasMarket |= market(lower, market.primary(), Math.max(2, pairs), district == 0, true)
-                        || market(lower, market.primary(), Math.max(3, pairs), district == 0, false);
-            }
-        }
-        if (!hasMarket && chance > 0 && chance >= market.chance()) return false;
+        if (market != null && !market(lower, market)) return false;
         if (!well(lower, Math.min(3, 1 + area / 7500))) return false;
         businesses(outer, 0, true);
         if (!homes(outer, area, 0)) return false;
@@ -144,33 +136,63 @@ public class Bailey {
         return false;
     }
 
-    private boolean market(Ring ring, Footprint stall, int pairs, boolean nearGate, boolean facing) {
-        for (int n = pairs; n >= 2; n--) {
-            for (int i = 0; i < (facing ? 160 : 512); i++) {
-                int x = random.nextInt(-radius, radius), z = random.nextInt(-radius, radius);
-                if (nearGate && i < 48) {
-                    x = ring.gate() + random.nextInt(-40, 41);
-                    z = ring.front() - random.nextInt(14, 37);
-                }
-                var plaza = new Module(stall.id(), x, 0, z, random.nextInt(4), false);
-                int spacing = stall.width() + 3;
-                int first = -spacing * (n - 1) / 2;
-                int last = first + (n - 1) * spacing;
-                int half = Math.max(-stall.left(), stall.right());
-                int back = -3 - stall.depth() + 1;
-                int margin = facing ? 3 : 2;
-                if (!site.clear(plaza, first - half, last + half, back, facing ? -back : -3, margin)) continue;
-                // Face counters into a five-block lane. Leave three blocks between roofs for vendor access.
-                for (int dx = first; dx <= last; dx += spacing) {
-                    for (int row = 0; row < (facing ? 2 : 1); row++) {
-                        int dz = (row == 0 ? -1 : 1) * (3 + stall.front());
-                        int turn = (plaza.turn() + 2 * row) % 4;
-                        if (!site.place(stall, plaza.worldX(dx, dz), 0, plaza.worldZ(dx, dz), turn, margin))
-                            throw new IllegalStateException("Market plot was not clear");
-                    }
-                }
-                return true;
+    private boolean market(Ring ring, ModuleRule rule) {
+        int chance = rule.chance(weights);
+        if (chance == 0 || chance < rule.chance() && random.nextInt(rule.chance()) >= chance) return true;
+        int count = minimumStalls + (random.nextInt(100) < chance ? 1 : 0);
+        var stalls = new ArrayList<Footprint>();
+        stalls.add(rule.primary());
+        for (var variant : rule.alternatives()) stalls.add(variant.shape());
+        var stock = new ArrayList<Footprint>(count);
+        while (stock.size() < count) {
+            if (stock.isEmpty() || stalls.size() < 4) {
+                Collections.shuffle(stalls, random);
+            } else {
+                // Keep the last two counters out of the next pair, even when the row wraps.
+                Collections.shuffle(stalls.subList(0, stalls.size() - 2), random);
+                Collections.shuffle(stalls.subList(2, stalls.size()), random);
             }
+            stock.addAll(stalls);
+        }
+        return marketDistrict(ring, stock.subList(0, count));
+    }
+
+    private boolean marketDistrict(Ring ring, List<Footprint> stalls) {
+        if (marketRows(ring, stalls, 2)) return true;
+        if (stalls.size() <= 6 && marketRows(ring, stalls, 1)) return true;
+        if (stalls.size() < 4) return false;
+        // A keep can leave narrow strips of courtyard. Split the same order across smaller plots.
+        int middle = stalls.size() / 2;
+        return marketDistrict(ring, stalls.subList(0, middle))
+                && marketDistrict(ring, stalls.subList(middle, stalls.size()));
+    }
+
+    private boolean marketRows(Ring ring, List<Footprint> stalls, int rows) {
+        var stall = stalls.getFirst();
+        int count = stalls.size();
+        int columns = Math.ceilDiv(count, rows);
+        int spacing = stall.width() + 3;
+        int first = -spacing * (columns - 1) / 2;
+        int last = first + (columns - 1) * spacing;
+        int half = Math.max(-stall.left(), stall.right());
+        int back = -3 - stall.depth() + 1;
+        int margin = rows == 2 ? 3 : 2;
+        for (int i = 0; i < (rows == 2 ? 160 : 512); i++) {
+            int x = i < 48 ? ring.gate() + random.nextInt(-40, 41) : random.nextInt(-radius, radius);
+            int z = i < 48 ? ring.front() - random.nextInt(14, 37) : random.nextInt(-radius, radius);
+            var plaza = new Module(stall.id(), x, 0, z, random.nextInt(4), false);
+            if (!site.clear(plaza, first - half, last + half, back, rows == 2 ? -back : -3, margin)) continue;
+            // Fill opposing counters across a five-block lane, leaving the last slot free for odd totals.
+            for (int slot = 0; slot < count; slot++) {
+                int row = slot % rows;
+                int dx = first + slot / rows * spacing;
+                int dz = (row == 0 ? -1 : 1) * (3 + stall.front());
+                int turn = (plaza.turn() + 2 * row) % 4;
+                var shape = stalls.get(slot);
+                if (!site.place(shape, plaza.worldX(dx, dz), 0, plaza.worldZ(dx, dz), turn, margin))
+                    throw new IllegalStateException("Market plot was not clear");
+            }
+            return true;
         }
         return false;
     }

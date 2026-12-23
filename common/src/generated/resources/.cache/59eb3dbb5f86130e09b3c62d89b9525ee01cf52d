@@ -1,6 +1,13 @@
-// 26.1.2	2026-12-21T14:51:44.8907787	Loot Tables
+// 26.1.2	2026-12-23T10:00:44.8810769	Loot Tables
 eeff3a1e693f692b004dae72ec30015afdd4661c data/cit_a_oub/loot_table/chests/bakery.json
 cee3a722cb955b279699c10e43348f19907e92dd data/cit_a_oub/loot_table/chests/blacksmith.json
 f56aaf169d075b45315cb0a420842ca8ee2a6d36 data/cit_a_oub/loot_table/chests/cliff_crypt.json
 b8c778f83deec48949b162c2f0cdc66a3fcbabec data/cit_a_oub/loot_table/chests/crypt_barrel.json
 debbf9a302264798a53ab443b1c2f20ce1612165 data/cit_a_oub/loot_table/chests/crypt_treasury.json
+f0339fb690166f6cbb24f71665979b7bdb82877c data/cit_a_oub/loot_table/chests/library.json
+7ce06d2915d109c1d94fe135fc48954884ecae64 data/cit_a_oub/loot_table/chests/market_cloth.json
+ad165e7a9828c78b58dc7596ac6e22c0564c4971 data/cit_a_oub/loot_table/chests/market_fish.json
+b049e8f91b00675cd549604e3e8529ed5870ce6b data/cit_a_oub/loot_table/chests/market_grain.json
+16980ffdf5c7b41b5cfb12098aa41f086496a0c2 data/cit_a_oub/loot_table/chests/market_paper.json
+d880a9e0a2fd69acef269b83a24913137548b6d5 data/cit_a_oub/loot_table/chests/market_produce.json
+6dd5057176c1c77a5ba5862464dc82cca2ceef68 data/cit_a_oub/loot_table/chests/market_stone.json

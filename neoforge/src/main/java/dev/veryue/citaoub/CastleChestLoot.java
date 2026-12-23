@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -33,8 +34,23 @@ public class CastleChestLoot implements LootTableSubProvider {
                         .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))));
     }
 
+    private void stall(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output, String product, Item... goods) {
+        var stock = LootPool.lootPool().setRolls(UniformGenerator.between(2, 4))
+                .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 3)));
+        for (var item : goods) stock.add(LootItem.lootTableItem(item));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/market_" + product)),
+                LootTable.lootTable().withPool(stock));
+    }
+
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
+        stall(output, "produce", Items.CARROT, Items.POTATO, Items.BEETROOT, Items.MELON_SLICE, Items.APPLE);
+        stall(output, "fish", Items.COD, Items.SALMON, Items.DRIED_KELP, Items.KELP);
+        stall(output, "grain", Items.WHEAT, Items.WHEAT_SEEDS, Items.BREAD, Items.COOKIE);
+        stall(output, "paper", Items.PAPER, Items.SUGAR_CANE, Items.FEATHER, Items.INK_SAC);
+        stall(output, "cloth", Items.STRING, Items.WHITE_WOOL, Items.PURPLE_CARPET, Items.RED_DYE);
+        stall(output, "stone", Items.COBBLESTONE, Items.STONE, Items.ANDESITE, Items.GRAVEL, Items.BRICK);
+
         var junk = LootPool.lootPool()
                 .when(LootItemRandomChanceCondition.randomChance(0.25F))
                 .setRolls(UniformGenerator.between(23, 24))
@@ -90,5 +106,17 @@ public class CastleChestLoot implements LootTableSubProvider {
                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 3))))
                         .add(LootItem.lootTableItem(Items.IRON_PICKAXE))
                         .add(LootItem.lootTableItem(Items.IRON_AXE))));
+
+        var library = LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(12))
+                        .add(LootItem.lootTableItem(Items.PAPER)))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.MAP).setWeight(3))
+                        .add(LootItem.lootTableItem(Items.PAPER)))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(EmptyLootItem.emptyItem().setWeight(2))
+                        .add(LootItem.lootTableItem(Items.PAPER))
+                        .add(LootItem.lootTableItem(Items.BOOK)));
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/library")), library);
     }
 }

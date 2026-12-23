@@ -1,0 +1,16 @@
+{
+  "type": "castle",
+  "template": "cit_a_oub:chapel",
+  "category": "business",
+  "courtyard": "outer",
+  "structures": [
+    "cit_a_oub:medium_castle",
+    "cit_a_oub:large_castle",
+    "cit_a_oub:grand_castle"
+  ],
+  "order": -1,
+  "clearance": 2,
+  "chance": 100,
+  "max_count": 1,
+  "villager_chance": 1.0
+}

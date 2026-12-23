@@ -83,6 +83,14 @@ public class ModuleLibrary {
                         .orElse(ModuleOptions.EMPTY);
                 var primary = bind(manager, access, assets, key, id, definition.template(), definition, processors);
                 var alternatives = new ArrayList<Alternative>();
+                for (var location : definition.stallVariants()) {
+                    String variant = key + "@" + alternatives.size();
+                    var stall = bind(manager, access, assets, variant, id, location, definition, processors);
+                    if (stall.width() != primary.width() || stall.depth() != primary.depth()
+                            || !stall.anchor().equals(primary.anchor()))
+                        throw new IllegalArgumentException(location + " must match the market footprint and anchor");
+                    alternatives.add(new Alternative(stall, 1));
+                }
                 if (definition.fallback().isPresent()) {
                     var pool = definition.fallback().get().value();
                     ModuleOptions.checkPool(pool);

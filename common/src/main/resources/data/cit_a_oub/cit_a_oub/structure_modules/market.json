@@ -1,6 +1,13 @@
 {
   "type": "castle",
   "template": "cit_a_oub:market",
+  "stall_variants": [
+    "cit_a_oub:market_fish",
+    "cit_a_oub:market_grain",
+    "cit_a_oub:market_paper",
+    "cit_a_oub:market_cloth",
+    "cit_a_oub:market_stone"
+  ],
   "category": "market",
   "courtyard": "outer",
   "chance": 80
