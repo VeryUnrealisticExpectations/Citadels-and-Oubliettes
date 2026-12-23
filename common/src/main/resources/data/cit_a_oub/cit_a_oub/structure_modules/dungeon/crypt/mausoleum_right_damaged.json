@@ -2,5 +2,11 @@
   "type": "dungeon",
   "template": "cit_a_oub:dungeon/crypt/mausoleum_right_damaged",
   "encounter": "cit_a_oub:crypt/patrol",
-  "scatter": true
+  "scatter": true,
+  "decay_weights": [
+    0,
+    1,
+    2,
+    2
+  ]
 }

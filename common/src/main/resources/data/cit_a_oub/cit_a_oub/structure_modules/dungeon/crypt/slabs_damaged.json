@@ -1,0 +1,12 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/slabs_damaged",
+  "encounter": "cit_a_oub:crypt/patrol",
+  "scatter": true,
+  "decay_weights": [
+    0,
+    1,
+    3,
+    3
+  ]
+}

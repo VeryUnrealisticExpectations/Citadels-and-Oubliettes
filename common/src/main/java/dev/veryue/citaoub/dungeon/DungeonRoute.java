@@ -21,16 +21,22 @@ public class DungeonRoute {
     private final ServerLevel level;
     private final RandomSource random;
     private final DungeonLayout layout;
+    private final int tier;
     private final List<DungeonRoom> rooms = new ArrayList<>();
 
-    private DungeonRoute(ServerLevel level, RandomSource random, DungeonLayout layout) {
+    private DungeonRoute(ServerLevel level, RandomSource random, DungeonLayout layout, int tier) {
         this.level = level;
         this.random = random;
         this.layout = layout;
+        this.tier = tier;
     }
 
     public static List<DungeonRoom> plan(ServerLevel level, RandomSource random, DungeonLayout layout) {
-        var route = new DungeonRoute(level, random, layout);
+        return plan(level, random, layout, layout.rollDecay(random));
+    }
+
+    public static List<DungeonRoom> plan(ServerLevel level, RandomSource random, DungeonLayout layout, int tier) {
+        var route = new DungeonRoute(level, random, layout, tier);
         if (!route.startStage(0, 0, null)) {
             throw new IllegalArgumentException("No connected route through " + layout.route());
         }
@@ -59,8 +65,11 @@ public class DungeonRoute {
                 exits.remove(room.marker("connection/in"));
             }
             if (index == layout.route().size() - 1) return exits.isEmpty();
+            // Keep sealed doors in the unused set so their caps participate in collision checks and backtracking.
+            var capped = room.module().cappedConnections().stream().map(key -> room.marker("connection/" + key)).toList();
             Util.shuffle(exits, random);
             for (var next : exits) {
+                if (capped.contains(next)) continue;
                 var unused = new ArrayList<>(exits);
                 unused.remove(next);
                 if (blockEntrance(unused, depth + 1, () -> extend(index, remaining - 1, depth + 1, next))) return true;
@@ -91,8 +100,10 @@ public class DungeonRoute {
                 long used = rooms.stream().filter(r -> r.id().equals(id)).count();
                 if (used >= module.maxPerDungeon().get()) continue;
             }
+            int chance = weight(module);
+            if (chance == 0) continue;
             choices.add(Map.entry(id, module));
-            weight = Math.addExact(weight, module.weight());
+            weight = Math.addExact(weight, chance);
         }
 
         // Draw without replacement. A failed continuation unwinds its own rooms, including any caps.
@@ -102,12 +113,12 @@ public class DungeonRoute {
             }
             int roll = random.nextInt(weight);
             int pick = 0;
-            while (roll >= choices.get(pick).getValue().weight()) {
-                roll -= choices.get(pick).getValue().weight();
+            while (roll >= weight(choices.get(pick).getValue())) {
+                roll -= weight(choices.get(pick).getValue());
                 pick++;
             }
             var choice = choices.remove(pick);
-            weight -= choice.getValue().weight();
+            weight -= weight(choice.getValue());
             var room = DungeonRoom.align(level, choice.getKey(), choice.getValue(), door);
             if (room.bounds().minY() < level.getMinY() || room.bounds().maxY() > level.getMaxY()) continue;
             if (rooms.stream().anyMatch(prior -> prior.bounds().intersects(room.bounds()))) continue;
@@ -116,5 +127,9 @@ public class DungeonRoute {
             rooms.removeLast();
         }
         return false;
+    }
+
+    private int weight(DungeonModule module) {
+        return layout.decay().isEmpty() ? module.weight() : module.weightAt(tier);
     }
 }

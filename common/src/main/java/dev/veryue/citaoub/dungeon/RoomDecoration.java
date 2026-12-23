@@ -2,6 +2,7 @@ package dev.veryue.citaoub.dungeon;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -11,21 +12,24 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
-public record RoomDecoration(Identifier template, BlockPos offset, Rotation rotation) {
+public record RoomDecoration(Identifier template, BlockPos offset, Rotation rotation, List<Identifier> decayVariants) {
     public static final Codec<RoomDecoration> CODEC = RecordCodecBuilder.create(i -> i.group(
             Identifier.CODEC.fieldOf("template").forGetter(RoomDecoration::template),
             BlockPos.CODEC.fieldOf("offset").forGetter(RoomDecoration::offset),
-            Rotation.CODEC.optionalFieldOf("rotation", Rotation.NONE).forGetter(RoomDecoration::rotation)
+            Rotation.CODEC.optionalFieldOf("rotation", Rotation.NONE).forGetter(RoomDecoration::rotation),
+            Identifier.CODEC.listOf().optionalFieldOf("decay_variants", List.of()).forGetter(RoomDecoration::decayVariants)
     ).apply(i, RoomDecoration::new));
 
-    public void place(ServerLevel level, DungeonRoom room, RandomSource random) {
+    public void place(ServerLevel level, DungeonRoom room, RandomSource random, int tier) {
         var pos = room.marker("anchor").pos().offset(offset.rotate(room.rotation()));
-        var asset = load(level, template);
+        var selected = tier == 0 || decayVariants.isEmpty() ? template
+                : decayVariants.get(Math.min(tier, decayVariants.size()) - 1);
+        var asset = load(level, selected);
         var turn = room.rotation().getRotated(rotation);
         var bounds = asset.getBoundingBox(new StructurePlaceSettings().setRotation(turn), pos);
         if (!room.bounds().isInside(bounds.minX(), bounds.minY(), bounds.minZ())
                 || !room.bounds().isInside(bounds.maxX(), bounds.maxY(), bounds.maxZ())) {
-            throw new IllegalArgumentException("Decoration " + template + " extends outside " + room.id());
+            throw new IllegalArgumentException("Decoration " + selected + " extends outside " + room.id());
         }
         place(level, asset, pos, turn, random);
     }

@@ -24,7 +24,10 @@
       "cit_a_oub:dungeon/crypt/mausoleum_left",
       "cit_a_oub:dungeon/crypt/mausoleum_left_damaged",
       "cit_a_oub:dungeon/crypt/mausoleum_right",
-      "cit_a_oub:dungeon/crypt/mausoleum_right_damaged"
+      "cit_a_oub:dungeon/crypt/mausoleum_right_damaged",
+      "cit_a_oub:dungeon/crypt/stairs_damaged",
+      "cit_a_oub:dungeon/crypt/slabs_damaged",
+      "cit_a_oub:dungeon/crypt/pit_landings"
     ],
     "exit": [
       "cit_a_oub:dungeon/crypt/exit"
@@ -68,21 +71,51 @@
     "open_chance": 0.04,
     "piles": [
       "cit_a_oub:dungeon/crypt/rubble/pile_01",
-      "cit_a_oub:dungeon/crypt/rubble/pile_02",
-      "cit_a_oub:dungeon/crypt/rubble/pile_03",
       "cit_a_oub:dungeon/crypt/rubble/pile_04",
-      "cit_a_oub:dungeon/crypt/rubble/pile_05",
+      "cit_a_oub:dungeon/crypt/rubble/pile_10",
+      "cit_a_oub:dungeon/crypt/rubble/pile_03",
       "cit_a_oub:dungeon/crypt/rubble/pile_06",
+      "cit_a_oub:dungeon/crypt/rubble/pile_02",
       "cit_a_oub:dungeon/crypt/rubble/pile_07",
       "cit_a_oub:dungeon/crypt/rubble/pile_08",
-      "cit_a_oub:dungeon/crypt/rubble/pile_09",
-      "cit_a_oub:dungeon/crypt/rubble/pile_10",
       "cit_a_oub:dungeon/crypt/rubble/pile_11",
       "cit_a_oub:dungeon/crypt/rubble/pile_12",
       "cit_a_oub:dungeon/crypt/rubble/pile_13",
       "cit_a_oub:dungeon/crypt/rubble/pile_14",
+      "cit_a_oub:dungeon/crypt/rubble/pile_05",
+      "cit_a_oub:dungeon/crypt/rubble/pile_09",
       "cit_a_oub:dungeon/crypt/rubble/pile_15"
     ],
     "pile_chance": 0.2
-  }
+  },
+  "decay": [
+    {
+      "weight": 45,
+      "scatter_scale": 1,
+      "pile_chance": 0.24,
+      "fragment_limit": 3,
+      "pile_limit": 5
+    },
+    {
+      "weight": 30,
+      "scatter_scale": 1.4,
+      "pile_chance": 0.48,
+      "fragment_limit": 4,
+      "pile_limit": 9
+    },
+    {
+      "weight": 18,
+      "scatter_scale": 1.9,
+      "pile_chance": 0.76,
+      "fragment_limit": 5,
+      "pile_limit": 12
+    },
+    {
+      "weight": 7,
+      "scatter_scale": 2.35,
+      "pile_chance": 0.98,
+      "fragment_limit": 6,
+      "pile_limit": 15
+    }
+  ]
 }

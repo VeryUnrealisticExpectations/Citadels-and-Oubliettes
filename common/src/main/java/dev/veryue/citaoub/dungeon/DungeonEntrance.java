@@ -129,7 +129,9 @@ public class DungeonEntrance extends SavedData {
         var random = RandomSource.create(level.getSeed() ^ level.dimension().identifier().toString().hashCode());
         var layout = level.registryAccess().lookupOrThrow(DungeonLayout.REGISTRY).getValue(layoutId);
         if (layout == null) throw new IllegalArgumentException("Missing dungeon layout " + layoutId);
-        var route = DungeonRoute.plan(level, random, layout);
+        int tier = layout.rollDecay(random);
+        var route = DungeonRoute.plan(level, random, layout, tier);
+        var scatter = layout.scatterAt(tier);
         var shells = route.stream().map(room -> DungeonShell.create(room, layout.opening())).toList();
         var bounds = route.stream().map(DungeonRoom::bounds).toList();
         var entrance = route.getFirst();
@@ -160,8 +162,8 @@ public class DungeonEntrance extends SavedData {
             var room = route.get(i);
             dungeon.install(shells.get(i), () -> {
                 room.place(level, level.getRandom());
-                for (var decoration : room.module().decorations()) decoration.place(level, room, random);
-                if (room.module().scatter()) layout.scatter().ifPresent(scatter -> scatter.place(level, room, random));
+                for (var decoration : room.module().decorations()) decoration.place(level, room, random, tier);
+                scatter.ifPresent(debris -> debris.place(level, room, random));
                 room.checkDoors(level, layout.opening());
             });
         }

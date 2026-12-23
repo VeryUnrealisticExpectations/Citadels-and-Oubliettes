@@ -1,5 +1,24 @@
 {
   "type": "dungeon",
-  "template": "cit_a_oub:dungeon/crypt/pit_stairs",
-  "encounter": "cit_a_oub:crypt/patrol"
+  "template": "cit_a_oub:dungeon/crypt/pit_shell",
+  "encounter": "cit_a_oub:crypt/patrol",
+  "scatter": true,
+  "scatter_levels": [
+    -15
+  ],
+  "decorations": [
+    {
+      "template": "cit_a_oub:dungeon/crypt/pit/flight_0",
+      "offset": [
+        -2,
+        -16,
+        -18
+      ],
+      "decay_variants": [
+        "cit_a_oub:dungeon/crypt/pit/flight_1",
+        "cit_a_oub:dungeon/crypt/pit/flight_2",
+        "cit_a_oub:dungeon/crypt/pit/flight_3"
+      ]
+    }
+  ]
 }

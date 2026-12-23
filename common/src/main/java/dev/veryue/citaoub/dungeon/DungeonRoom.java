@@ -6,6 +6,7 @@ import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.DungeonModule;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,7 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
                         Rotation rotation, BoundingBox bounds, List<JigsawBlockInfo> markers) {
     private static final Identifier MOB = CastleTypes.id("mob_spawn/");
     private static final Identifier CONNECTION = CastleTypes.id("connection/");
+    private static final Identifier RUBBLE = CastleTypes.id("rubble/");
 
     public static DungeonRoom align(ServerLevel level, Identifier id, DungeonModule module,
                                     @Nullable StructureBlockInfo previousDoor) {
@@ -75,6 +77,12 @@ public record DungeonRoom(Identifier id, DungeonModule module, StructureTemplate
 
     public List<StructureBlockInfo> doors() {
         return markers.stream().filter(m -> matches(m.name(), CONNECTION)).map(JigsawBlockInfo::info).toList();
+    }
+
+    public List<BlockPos> rubbleSites() {
+        // Assign seeded rolls by marker name even when an editor reorders the NBT.
+        return markers.stream().filter(m -> matches(m.name(), RUBBLE))
+                .sorted(Comparator.comparing(m -> m.name().getPath())).map(m -> m.info().pos()).toList();
     }
 
     public List<BlockPos> openingCells(List<Integer> opening) {

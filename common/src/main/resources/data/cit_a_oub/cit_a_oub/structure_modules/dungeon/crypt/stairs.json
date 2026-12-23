@@ -2,5 +2,11 @@
   "type": "dungeon",
   "template": "cit_a_oub:dungeon/crypt/stairs",
   "encounter": "cit_a_oub:crypt/patrol",
-  "scatter": true
+  "scatter": true,
+  "decay_weights": [
+    1,
+    1,
+    1,
+    0
+  ]
 }

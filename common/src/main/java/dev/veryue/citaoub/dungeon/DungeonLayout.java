@@ -10,9 +10,11 @@ import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 
 public record DungeonLayout(Map<String, List<Identifier>> pools, List<DungeonStage> route,
-                            List<Identifier> closures, List<Integer> opening, Optional<FloorScatter> scatter) {
+                            List<Identifier> closures, List<Integer> opening, Optional<FloorScatter> scatter,
+                            List<DungeonDecay> decay) {
     // Limit recursion on malformed or excessively large route definitions.
     private static final int MAX_ROOMS = 128;
     public static final ResourceKey<Registry<DungeonLayout>> REGISTRY =
@@ -24,8 +26,23 @@ public record DungeonLayout(Map<String, List<Identifier>> pools, List<DungeonSta
             Identifier.CODEC.listOf().optionalFieldOf("closures", List.of()).forGetter(DungeonLayout::closures),
             Codec.intRange(1, Integer.MAX_VALUE).listOf(1, Integer.MAX_VALUE).fieldOf("opening")
                     .forGetter(DungeonLayout::opening),
-            FloorScatter.CODEC.optionalFieldOf("scatter").forGetter(DungeonLayout::scatter)
+            FloorScatter.CODEC.optionalFieldOf("scatter").forGetter(DungeonLayout::scatter),
+            DungeonDecay.CODEC.listOf(0, 64).optionalFieldOf("decay", List.of()).forGetter(DungeonLayout::decay)
     ).apply(i, DungeonLayout::new)).validate(DungeonLayout::validate);
+
+    public int rollDecay(RandomSource random) {
+        if (decay.isEmpty()) return 0;
+        int roll = random.nextInt(decay.stream().mapToInt(DungeonDecay::weight).sum());
+        for (int i = 0; i < decay.size(); i++) {
+            roll -= decay.get(i).weight();
+            if (roll < 0) return i;
+        }
+        throw new IllegalStateException("Invalid decay weights");
+    }
+
+    public Optional<FloorScatter> scatterAt(int tier) {
+        return decay.isEmpty() ? scatter : scatter.map(base -> base.scaled(decay.get(tier)));
+    }
 
     private DataResult<DungeonLayout> validate() {
         if (opening.size() % 2 == 0) return DataResult.error(() -> "The opening must have a center column");

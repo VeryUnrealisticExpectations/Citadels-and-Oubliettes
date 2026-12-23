@@ -1,0 +1,31 @@
+{
+  "type": "dungeon",
+  "template": "cit_a_oub:dungeon/crypt/pit_landings",
+  "encounter": "cit_a_oub:crypt/patrol",
+  "scatter": true,
+  "scatter_levels": [
+    -15
+  ],
+  "decorations": [
+    {
+      "template": "cit_a_oub:dungeon/crypt/pit/flight_0",
+      "offset": [
+        -2,
+        -16,
+        -18
+      ],
+      "decay_variants": [
+        "cit_a_oub:dungeon/crypt/pit/flight_1",
+        "cit_a_oub:dungeon/crypt/pit/flight_2",
+        "cit_a_oub:dungeon/crypt/pit/flight_3"
+      ]
+    }
+  ],
+  "capped_connections": [
+    "landing_1",
+    "landing_2",
+    "landing_3",
+    "landing_4",
+    "landing_5"
+  ]
+}
