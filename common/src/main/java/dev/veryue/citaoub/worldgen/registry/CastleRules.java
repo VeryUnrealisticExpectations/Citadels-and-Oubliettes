@@ -15,7 +15,7 @@ public record CastleRules(int minSize, int maxSize, boolean hasKeep,
     public CastleRules {
         var normalized = new HashMap<String, Integer>();
         weights.forEach((name, chance) -> {
-            String key = CastleTypes.key(CastleTypes.resolve(name));
+            String key = CastleTypes.moduleKey(CastleTypes.resolve(name));
             if (normalized.put(key, chance) != null) throw new IllegalArgumentException("Duplicate override " + key);
         });
         weights = Map.copyOf(normalized);

@@ -77,8 +77,11 @@ public class ModuleLibrary {
         for (var entry : registry.listElements().toList()) {
             if (!(entry.value() instanceof CastleModule definition)) continue;
             var id = entry.key().identifier();
-            String key = CastleTypes.key(id);
+            String key = CastleTypes.moduleKey(id);
             try {
+                if (modules.containsKey(key))
+                    throw new IllegalArgumentException("Duplicate castle module key " + key + " for "
+                            + assets.get(key).module() + " and " + id);
                 var processors = definition.processors().map(p -> ModuleOptions.snapshot(p.value()))
                         .orElse(ModuleOptions.EMPTY);
                 var primary = bind(manager, access, assets, key, id, definition.template(), definition, processors);
@@ -132,7 +135,7 @@ public class ModuleLibrary {
         var owner = access.lookupOrThrow(Registries.STRUCTURE).wrapAsHolder(structure);
         var eligible = access.lookupOrThrow(ModuleDefinition.REGISTRY).listElements()
                 .filter(entry -> entry.value() instanceof CastleModule castle && castle.appliesTo(owner))
-                .map(entry -> rules.get(CastleTypes.key(entry.key().identifier()))).toList();
+                .map(entry -> rules.get(CastleTypes.moduleKey(entry.key().identifier()))).toList();
         boolean hasKeep = structure instanceof CastleStructure castle && castle.rules().hasKeep();
         var cache = hasKeep ? planners : singleCourts;
         return cache.computeIfAbsent(eligible, roster -> new CastlePlanner(shapes, roster, hasKeep));

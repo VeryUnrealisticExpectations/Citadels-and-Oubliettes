@@ -51,7 +51,7 @@ public class ModulePiece extends StructurePiece implements DiscoveryNameHolder {
         var mirror = module.mirror() ? Mirror.LEFT_RIGHT : Mirror.NONE;
         super(CastleTypes.MODULE, 0, template.getBoundingBox(pivot, turn, BlockPos.ZERO, mirror));
         name = CastleTypes.key(asset.location());
-        moduleId = CastleTypes.key(asset.module());
+        moduleId = CastleTypes.moduleKey(asset.module());
         pathLight = footprint.role() == Role.LAMP;
         processors = asset.processors();
         this.template = template;

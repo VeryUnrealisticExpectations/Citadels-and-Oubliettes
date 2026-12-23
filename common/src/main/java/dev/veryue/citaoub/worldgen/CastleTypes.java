@@ -23,6 +23,12 @@ public class CastleTypes {
         return id.getNamespace().equals(MODULE_ID.getNamespace()) ? id.getPath() : id.toString();
     }
 
+    public static String moduleKey(Identifier id) {
+        // Keep planner ordering, chance overrides and saved module names stable across the folder move.
+        String key = key(id);
+        return key.startsWith("castle/") ? key.substring(key.lastIndexOf('/') + 1) : key;
+    }
+
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("cit_a_oub", path);
     }
