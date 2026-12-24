@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.veryue.citaoub.dungeon.RoomDecoration;
 import dev.veryue.citaoub.dungeon.RoomSocket;
 import java.util.List;
 import java.util.Optional;
@@ -12,7 +11,7 @@ import net.minecraft.resources.Identifier;
 
 public record DungeonModule(Identifier template, int weight, int minDepth, Optional<Integer> maxDepth,
                             Optional<Integer> maxPerDungeon, Optional<Identifier> encounter,
-                            boolean scatter, List<RoomDecoration> decorations, List<Integer> decayWeights,
+                            boolean scatter, List<Integer> decayWeights,
                             List<String> cappedConnections, List<Integer> scatterLevels, List<RoomSocket> sockets)
         implements ModuleDefinition {
     public static final MapCodec<DungeonModule> CODEC = RecordCodecBuilder.<DungeonModule>mapCodec(i -> i.group(
@@ -23,7 +22,6 @@ public record DungeonModule(Identifier template, int weight, int minDepth, Optio
             Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("max_per_dungeon").forGetter(DungeonModule::maxPerDungeon),
             Identifier.CODEC.optionalFieldOf("encounter").forGetter(DungeonModule::encounter),
             Codec.BOOL.optionalFieldOf("scatter", false).forGetter(DungeonModule::scatter),
-            RoomDecoration.CODEC.listOf().optionalFieldOf("decorations", List.of()).forGetter(DungeonModule::decorations),
             Codec.intRange(0, 10000).listOf(0, 64).optionalFieldOf("decay_weights", List.of()).forGetter(DungeonModule::decayWeights),
             Codec.STRING.listOf().optionalFieldOf("capped_connections", List.of()).forGetter(DungeonModule::cappedConnections),
             Codec.INT.listOf().optionalFieldOf("scatter_levels", List.of()).forGetter(DungeonModule::scatterLevels),

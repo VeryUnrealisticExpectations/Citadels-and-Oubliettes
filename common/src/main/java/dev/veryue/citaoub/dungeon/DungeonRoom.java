@@ -32,9 +32,8 @@ public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> p
     private static final Identifier RUBBLE = CastleTypes.id("rubble/");
 
     public static DungeonRoom align(ServerLevel level, Identifier id, DungeonModule module,
-                                    @Nullable StructureBlockInfo previousDoor, RandomSource random) {
-        var template = level.getServer().getStructureManager().get(module.template())
-                .orElseThrow(() -> new IllegalStateException("Missing " + module.template() + " for " + id));
+                                    @Nullable StructureBlockInfo previousDoor, RandomSource random, int tier) {
+        var template = RoomPiece.load(level, module.template());
         var local = template.getJigsaws(BlockPos.ZERO, Rotation.NONE);
         var target = DungeonEntrance.LANDING;
         var rotation = Rotation.NONE;
@@ -48,11 +47,11 @@ public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> p
             rotation = alignFacing(anchor, previousDoor);
         }
         var origin = target.subtract(anchor.pos().rotate(rotation));
-        return assemble(level, id, module, new RoomPiece(template, origin, rotation, module.encounter()), random);
+        return assemble(level, id, module, new RoomPiece(template, origin, rotation, module.encounter()), random, tier);
     }
 
     public static DungeonRoom assemble(ServerLevel level, Identifier id, DungeonModule module,
-                                       RoomPiece base, RandomSource random) {
+                                       RoomPiece base, RandomSource random, int tier) {
         if (module.sockets().isEmpty()) return new DungeonRoom(id, module, List.of(base), base.bounds(), base.markers());
         var markers = new ArrayList<>(base.markers());
         var pieces = new ArrayList<RoomPiece>();
@@ -60,8 +59,9 @@ public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> p
         var usedFloors = new HashSet<String>();
         for (var socket : module.sockets()) {
             socket.select(base.markers(), usedFloors, random, (element, site) -> {
-                var child = RoomDecoration.load(level, element.template());
-                var anchor = find(child.getJigsaws(BlockPos.ZERO, Rotation.NONE), "anchor", element.template());
+                var template = element.templateAt(tier);
+                var child = RoomPiece.load(level, template);
+                var anchor = find(child.getJigsaws(BlockPos.ZERO, Rotation.NONE), "anchor", template);
                 var turn = alignFacing(anchor, site);
                 // These pieces replace the wall at the socket, unlike adjacent route doors.
                 var piece = new RoomPiece(child, site.pos().subtract(anchor.pos().rotate(turn)), turn, element.encounter());

@@ -162,7 +162,6 @@ public class DungeonEntrance extends SavedData {
             var room = route.get(i);
             dungeon.install(shells.get(i), () -> {
                 room.place(level, level.getRandom());
-                for (var decoration : room.module().decorations()) decoration.place(level, room, random, tier);
                 scatter.ifPresent(debris -> debris.place(level, room, random));
                 room.checkDoors(level, layout.opening());
             });

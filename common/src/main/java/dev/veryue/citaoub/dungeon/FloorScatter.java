@@ -45,7 +45,7 @@ public record FloorScatter(TagKey<Block> floor, List<Identifier> templates, floa
         for (var marker : room.markers()) reserved.add(marker.info().pos());
         if (!piles.isEmpty()) placePiles(level, room, random, reserved);
         if (!room.module().scatter()) return;
-        var fragments = templates.stream().map(id -> RoomDecoration.load(level, id)).toList();
+        var fragments = templates.stream().map(id -> RoomPiece.load(level, id)).toList();
         var bounds = room.bounds();
         var available = new HashSet<BlockPos>();
         var chosen = new ArrayList<BlockPos>();
@@ -76,21 +76,21 @@ public record FloorScatter(TagKey<Block> floor, List<Identifier> templates, floa
             // Reserve every cell in a rotated multi-block pile, including sparse corners.
             if (!BlockPos.betweenClosedStream(footprint).allMatch(available::contains)) continue;
             BlockPos.betweenClosedStream(footprint).forEach(available::remove);
-            RoomDecoration.place(level, pile, pos, rotation, random);
+            RoomPiece.place(level, pile, pos, rotation, random);
         }
     }
 
     private void placePiles(ServerLevel level, DungeonRoom room, RandomSource random, Set<BlockPos> reserved) {
         for (var origin : room.rubbleSites()) {
             if (random.nextFloat() >= pileChance) continue;
-            var pile = RoomDecoration.load(level, piles.get(random.nextInt(piles.size())));
+            var pile = RoomPiece.load(level, piles.get(random.nextInt(piles.size())));
             // The marker is the local minimum corner. Rotate the entire footprint with the room.
             var box = pile.getBoundingBox(new StructurePlaceSettings().setRotation(room.rotation()), origin);
             if (BlockPos.betweenClosedStream(box).anyMatch(pos -> !room.bounds().isInside(pos)
                     || !level.isEmptyBlock(pos) || (!pos.equals(origin) && reserved.contains(pos))
                     || (pos.getY() == box.minY() && !level.getBlockState(pos.below()).is(floor)))) continue;
             BlockPos.betweenClosedStream(box).map(BlockPos::immutable).forEach(reserved::add);
-            RoomDecoration.place(level, pile, origin, room.rotation(), random);
+            RoomPiece.place(level, pile, origin, room.rotation(), random);
         }
     }
 

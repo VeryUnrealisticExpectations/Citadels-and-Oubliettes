@@ -6,14 +6,11 @@
   "scatter_levels": [
     -15
   ],
-  "decorations": [
+  "sockets": [
     {
+      "name": "flight",
       "template": "cit_a_oub:dungeon/crypt/pit/flight_0",
-      "offset": [
-        -2,
-        -16,
-        -18
-      ],
+      "all_sites": true,
       "decay_variants": [
         "cit_a_oub:dungeon/crypt/pit/flight_1",
         "cit_a_oub:dungeon/crypt/pit/flight_2",

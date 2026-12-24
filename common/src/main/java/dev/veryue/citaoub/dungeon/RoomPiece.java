@@ -25,7 +25,17 @@ public record RoomPiece(StructureTemplate template, BlockPos origin, Rotation ro
         return template.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), origin);
     }
 
+    public static StructureTemplate load(ServerLevel level, Identifier template) {
+        return level.getServer().getStructureManager().get(template)
+                .orElseThrow(() -> new IllegalArgumentException("Missing room template " + template));
+    }
+
     public void place(ServerLevel level, RandomSource random) {
+        place(level, template, origin, rotation, random);
+    }
+
+    public static void place(ServerLevel level, StructureTemplate template, BlockPos origin,
+                             Rotation rotation, RandomSource random) {
         var settings = new StructurePlaceSettings().setRotation(rotation).setIgnoreEntities(true).setKnownShape(true)
                 .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).addProcessor(JigsawReplacementProcessor.INSTANCE);
         if (!template.placeInWorld(level, origin, origin, settings, random, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
