@@ -1,7 +1,8 @@
 {
   "pools": {
     "entrance": [
-      "cit_a_oub:dungeon/crypt/entrance"
+      "cit_a_oub:dungeon/crypt/entrance",
+      "cit_a_oub:dungeon/crypt/entrance_collapse"
     ],
     "hall": [
       "cit_a_oub:dungeon/crypt/short_graves",

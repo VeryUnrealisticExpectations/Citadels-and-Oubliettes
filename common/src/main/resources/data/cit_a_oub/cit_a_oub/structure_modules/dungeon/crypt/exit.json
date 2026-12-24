@@ -12,6 +12,16 @@
       "name": "treasury",
       "template": "cit_a_oub:dungeon/crypt/exit/treasury",
       "fallback": "cit_a_oub:dungeon/crypt/exit/wall"
+    },
+    {
+      "name": "monument",
+      "template": "cit_a_oub:dungeon/crypt/exit/statue",
+      "alternatives": [
+        {
+          "template": "cit_a_oub:dungeon/crypt/exit/coffin",
+          "encounter": "cit_a_oub:crypt/coffin_guardian"
+        }
+      ]
     }
   ],
   "decorations": [

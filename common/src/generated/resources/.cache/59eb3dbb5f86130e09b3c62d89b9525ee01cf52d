@@ -1,8 +1,9 @@
-// 26.1.2	2026-12-23T11:41:56.9908926	Loot Tables
+// 26.1.2	2026-12-23T17:48:45.7288129	Loot Tables
 eeff3a1e693f692b004dae72ec30015afdd4661c data/cit_a_oub/loot_table/chests/bakery.json
 cee3a722cb955b279699c10e43348f19907e92dd data/cit_a_oub/loot_table/chests/blacksmith.json
 f56aaf169d075b45315cb0a420842ca8ee2a6d36 data/cit_a_oub/loot_table/chests/cliff_crypt.json
 b8c778f83deec48949b162c2f0cdc66a3fcbabec data/cit_a_oub/loot_table/chests/crypt_barrel.json
+e581b8d82194755349e5668fa31724550deebf67 data/cit_a_oub/loot_table/chests/crypt_camp.json
 38324b95d9dd496c59f7c695e0153c01df257b40 data/cit_a_oub/loot_table/chests/crypt_enchanting.json
 debbf9a302264798a53ab443b1c2f20ce1612165 data/cit_a_oub/loot_table/chests/crypt_treasury.json
 9d013e3e539fdcc7f679279790f48d91b5a2f546 data/cit_a_oub/loot_table/chests/keep_bullion.json

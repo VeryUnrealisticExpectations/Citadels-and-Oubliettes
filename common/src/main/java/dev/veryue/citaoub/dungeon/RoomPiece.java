@@ -1,6 +1,9 @@
 package dev.veryue.citaoub.dungeon;
 
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -10,8 +13,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.JigsawBlockInfo;
 
-public record RoomPiece(StructureTemplate template, BlockPos origin, Rotation rotation) {
+public record RoomPiece(StructureTemplate template, BlockPos origin, Rotation rotation,
+                        Optional<Identifier> encounter, List<JigsawBlockInfo> markers) {
+    public RoomPiece(StructureTemplate template, BlockPos origin, Rotation rotation, Optional<Identifier> encounter) {
+        this(template, origin, rotation, encounter, template.getJigsaws(origin, rotation));
+    }
+
     public BoundingBox bounds() {
         return template.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), origin);
     }

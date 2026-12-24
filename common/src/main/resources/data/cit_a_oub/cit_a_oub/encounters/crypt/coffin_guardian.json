@@ -1,0 +1,60 @@
+{
+  "pools": {
+    "minecraft:easy": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1,
+            "equipment": {
+              "head": "minecraft:golden_helmet"
+            },
+            "attributes": {
+              "minecraft:follow_range": 64.0
+            }
+          }
+        ]
+      }
+    ],
+    "minecraft:normal": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1,
+            "equipment": {
+              "head": "minecraft:golden_helmet"
+            },
+            "attributes": {
+              "minecraft:follow_range": 64.0
+            }
+          }
+        ]
+      }
+    ],
+    "minecraft:hard": [
+      {
+        "weight": 1,
+        "mobs": [
+          {
+            "type": "minecraft:zombie",
+            "count": 1,
+            "equipment": {
+              "head": "minecraft:golden_helmet",
+              "chest": "minecraft:iron_chestplate",
+              "legs": "minecraft:iron_leggings",
+              "feet": "minecraft:iron_boots",
+              "mainhand": "minecraft:iron_sword"
+            },
+            "attributes": {
+              "minecraft:follow_range": 64.0,
+              "minecraft:movement_speed": 0.253
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

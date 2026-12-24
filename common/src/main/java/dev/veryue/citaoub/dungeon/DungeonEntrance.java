@@ -3,7 +3,7 @@ package dev.veryue.citaoub.dungeon;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.veryue.citaoub.dungeon.encounter.EncounterParty;
+import dev.veryue.citaoub.dungeon.encounter.RoomEncounter;
 import dev.veryue.citaoub.dungeon.encounter.ServerDifficultyProvider;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import java.util.ArrayList;
@@ -155,8 +155,8 @@ public class DungeonEntrance extends SavedData {
         }
         var cap = saved == null ? List.<BlockPos>of() : saved.legacyCap(level, entrance, shells.getFirst(), layout.opening());
         var pool = ServerDifficultyProvider.INSTANCE.resolve(level);
-        var parties = new ArrayList<Optional<EncounterParty>>();
-        for (var room : fresh) parties.add(room.roll(level, pool, random));
+        var encounters = new ArrayList<RoomEncounter>();
+        for (var room : fresh) encounters.addAll(room.roll(level, pool, random));
         if (!(level instanceof DungeonLevel dungeon)) throw new IllegalStateException("Expected a dungeon level");
         for (int i = start; i < route.size(); i++) {
             var room = route.get(i);
@@ -174,10 +174,7 @@ public class DungeonEntrance extends SavedData {
             entrance.checkDoors(level, layout.opening());
         }
         if (!clearLanding(level, LANDING)) return null;
-        for (int i = 0; i < fresh.size(); i++) {
-            var room = fresh.get(i);
-            parties.get(i).ifPresent(party -> room.spawn(level, party));
-        }
+        for (var encounter : encounters) encounter.spawn(level);
         var result = new DungeonEntrance(Optional.empty(), shells, Optional.ofNullable(saved).map(e -> e.builds),
                 facing, List.of(), back, finish);
         level.getDataStorage().set(TYPE, result);

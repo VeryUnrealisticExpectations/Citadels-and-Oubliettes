@@ -92,6 +92,12 @@ public class CastleChestLoot implements LootTableSubProvider {
         output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_barrel")),
                 LootTable.lootTable().withPool(junk));
 
+        output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_camp")),
+                LootTable.lootTable()
+                        .withPool(treasure(Items.REDSTONE, 1, 4))
+                        .withPool(treasure(Items.PAPER, 1, 3))
+                        .withPool(treasure(Items.BONE, 1, 3)));
+
         output.accept(ResourceKey.create(Registries.LOOT_TABLE, CastleTypes.id("chests/crypt_enchanting")),
                 LootTable.lootTable()
                         .withPool(treasure(Items.BOOK, 1, 5))

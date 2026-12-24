@@ -1,7 +1,7 @@
 package dev.veryue.citaoub.dungeon;
 
 import dev.veryue.citaoub.dungeon.encounter.Encounter;
-import dev.veryue.citaoub.dungeon.encounter.EncounterParty;
+import dev.veryue.citaoub.dungeon.encounter.RoomEncounter;
 import dev.veryue.citaoub.worldgen.CastleTypes;
 import dev.veryue.citaoub.worldgen.registry.DungeonModule;
 import java.util.ArrayList;
@@ -48,27 +48,31 @@ public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> p
             rotation = alignFacing(anchor, previousDoor);
         }
         var origin = target.subtract(anchor.pos().rotate(rotation));
-        return assemble(level, id, module, new RoomPiece(template, origin, rotation), random);
+        return assemble(level, id, module, new RoomPiece(template, origin, rotation, module.encounter()), random);
     }
 
     public static DungeonRoom assemble(ServerLevel level, Identifier id, DungeonModule module,
                                        RoomPiece base, RandomSource random) {
-        var markers = base.template().getJigsaws(base.origin(), base.rotation());
-        if (module.sockets().isEmpty()) return new DungeonRoom(id, module, List.of(base), base.bounds(), markers);
+        if (module.sockets().isEmpty()) return new DungeonRoom(id, module, List.of(base), base.bounds(), base.markers());
+        var markers = new ArrayList<>(base.markers());
         var pieces = new ArrayList<RoomPiece>();
         pieces.add(base);
         var usedFloors = new HashSet<String>();
         for (var socket : module.sockets()) {
-            socket.select(markers, usedFloors, random, (asset, site) -> {
-                var child = RoomDecoration.load(level, asset);
-                var anchor = find(child.getJigsaws(BlockPos.ZERO, Rotation.NONE), "anchor", asset);
+            socket.select(base.markers(), usedFloors, random, (element, site) -> {
+                var child = RoomDecoration.load(level, element.template());
+                var anchor = find(child.getJigsaws(BlockPos.ZERO, Rotation.NONE), "anchor", element.template());
                 var turn = alignFacing(anchor, site);
                 // These pieces replace the wall at the socket, unlike adjacent route doors.
-                pieces.add(new RoomPiece(child, site.pos().subtract(anchor.pos().rotate(turn)), turn));
+                var piece = new RoomPiece(child, site.pos().subtract(anchor.pos().rotate(turn)), turn, element.encounter());
+                pieces.add(piece);
+                for (var marker : piece.markers()) {
+                    if (matches(marker.name(), MOB)) markers.add(marker);
+                }
             });
         }
         var bounds = BoundingBox.encapsulatingBoxes(pieces.stream().map(RoomPiece::bounds).toList()).orElseThrow();
-        return new DungeonRoom(id, module, List.copyOf(pieces), bounds, markers);
+        return new DungeonRoom(id, module, List.copyOf(pieces), bounds, List.copyOf(markers));
     }
 
     private static Rotation alignFacing(StructureBlockInfo anchor, StructureBlockInfo site) {
@@ -172,31 +176,32 @@ public record DungeonRoom(Identifier id, DungeonModule module, List<RoomPiece> p
         for (var piece : pieces) piece.place(level, random);
     }
 
-    public Optional<EncounterParty> roll(ServerLevel level, Optional<Identifier> pool, RandomSource random) {
-        var names = new HashSet<Identifier>();
+    public List<RoomEncounter> roll(ServerLevel level, Optional<Identifier> pool, RandomSource random) {
+        var encounters = new ArrayList<RoomEncounter>();
         var positions = new HashSet<BlockPos>();
-        for (var marker : markers) {
-            var name = marker.name();
-            if (!matches(name, MOB)) continue;
-            var pos = marker.info().pos();
-            var nbt = marker.info().nbt();
-            if (name.equals(MOB) || !names.add(name) || !positions.add(pos) || pos.equals(DungeonEntrance.LANDING)
-                    || nbt == null || !"minecraft:air".equals(nbt.getStringOr("final_state", ""))) {
-                throw new IllegalArgumentException("Invalid spawn marker " + name + " at " + pos + " in " + id);
+        for (var piece : pieces) {
+            var names = new HashSet<Identifier>();
+            var sites = new ArrayList<BlockPos>();
+            for (var marker : piece.markers()) {
+                var name = marker.name();
+                if (!matches(name, MOB)) continue;
+                var pos = marker.info().pos();
+                var nbt = marker.info().nbt();
+                if (name.equals(MOB) || !names.add(name) || !positions.add(pos) || pos.equals(DungeonEntrance.LANDING)
+                        || nbt == null || !"minecraft:air".equals(nbt.getStringOr("final_state", ""))) {
+                    throw new IllegalArgumentException("Invalid spawn marker " + name + " at " + pos + " in " + id);
+                }
+                sites.add(pos);
             }
-        }
-        return module.encounter().flatMap(key -> {
+            if (piece.encounter().isEmpty()) continue;
+            var key = piece.encounter().get();
             var table = level.registryAccess().lookupOrThrow(Encounter.REGISTRY).getValue(key);
             if (table == null) throw new IllegalArgumentException("Missing encounter " + key + " in " + id);
-            if (table.requiredMarkers() > positions.size()) {
+            if (table.requiredMarkers() > sites.size()) {
                 throw new IllegalArgumentException("Too few spawn markers for " + key + " in " + id);
             }
-            return pool.map(difficulty -> table.roll(difficulty, random));
-        });
-    }
-
-    public void spawn(ServerLevel level, EncounterParty party) {
-        var sites = markers.stream().filter(m -> matches(m.name(), MOB)).map(m -> m.info().pos()).toList();
-        party.spawn(level, sites, id, module.encounter().orElseThrow());
+            pool.ifPresent(difficulty -> encounters.add(new RoomEncounter(id, key, table.roll(difficulty, random), sites)));
+        }
+        return encounters;
     }
 }
